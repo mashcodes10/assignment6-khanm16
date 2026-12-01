@@ -78,5 +78,100 @@ export const filterGameForProfile = (game) => ({
 });
 
 export const filterMoveForResults = (move) => ({
-  ...move,
+  ...(typeof move.toObject === "function" ? move.toObject() : move),
 });
+
+// State arrays run from the bottom of each pile to its exposed top.
+export const validateMove = async (currentState, move, drawCount = 1) => {
+  const names = [
+    ...Array.from({ length: 7 }, (_, i) => `pile${i + 1}`),
+    ...Array.from({ length: 4 }, (_, i) => `stack${i + 1}`),
+    "draw",
+    "discard",
+  ];
+  const fail = (message) => {
+    throw new Error(message);
+  };
+  if (
+    !move ||
+    !names.includes(move.src) ||
+    !names.includes(move.dst) ||
+    move.src === move.dst ||
+    !Array.isArray(move.cards)
+  )
+    fail("Invalid move request");
+  const state = Object.fromEntries(
+    names.map((name) => [
+      name,
+      currentState[name].map((card) => ({
+        suit: card.suit,
+        value: card.value,
+        up: card.up,
+      })),
+    ]),
+  );
+  const src = state[move.src],
+    dst = state[move.dst];
+  const same = (a, b) =>
+    a && b && a.suit === b.suit && String(a.value) === String(b.value);
+  const matches = (cards) =>
+    cards.length === move.cards.length &&
+    cards.every((c, i) => same(c, move.cards[i]));
+  const rank = (card) =>
+    ({ ace: 1, jack: 11, queen: 12, king: 13 })[card.value] ||
+    Number(card.value);
+  const red = (card) => ["hearts", "diamonds"].includes(card.suit);
+  if (move.src === "draw" && move.dst === "discard") {
+    const cards = src.slice(-drawCount).reverse();
+    if (!cards.length || !matches(cards)) fail("Draw does not match the stock");
+    src.splice(-cards.length);
+    dst.push(...cards.map((c) => ({ ...c, up: true })));
+    return state;
+  }
+  if (move.src === "discard" && move.dst === "draw") {
+    if (dst.length || !src.length || !matches([...src].reverse()))
+      fail("Stock can only be recycled when empty");
+    dst.push(...src.reverse().map((c) => ({ ...c, up: false })));
+    state.discard = [];
+    return state;
+  }
+  if (move.src === "draw" || ["draw", "discard"].includes(move.dst))
+    fail("Invalid destination");
+  if (move.src.startsWith("stack") && !move.dst.startsWith("pile"))
+    fail("Foundations may only move back to the tableau");
+  const cards = src.slice(-move.cards.length);
+  if (!cards.length || !matches(cards) || cards.some((c) => !c.up))
+    fail("Only exposed cards may move");
+  if (!move.src.startsWith("pile") && cards.length !== 1)
+    fail("Only the top card may move");
+  for (let i = 1; i < cards.length; i++) {
+    if (
+      red(cards[i]) === red(cards[i - 1]) ||
+      rank(cards[i - 1]) !== rank(cards[i]) + 1
+    )
+      fail("Tableau sequences must descend in alternating colors");
+  }
+  const first = cards[0],
+    top = dst.at(-1);
+  if (move.dst.startsWith("stack")) {
+    if (
+      cards.length !== 1 ||
+      (top
+        ? top.suit !== first.suit || rank(first) !== rank(top) + 1
+        : rank(first) !== 1)
+    )
+      fail("Foundations build from ace to king in one suit");
+  } else if (
+    top
+      ? !top.up || red(top) === red(first) || rank(top) !== rank(first) + 1
+      : rank(first) !== 13
+  ) {
+    fail(
+      "Tableau piles descend in alternating colors; empty piles require a king",
+    );
+  }
+  src.splice(-cards.length);
+  dst.push(...cards);
+  if (move.src.startsWith("pile") && src.length) src.at(-1).up = true;
+  return state;
+};

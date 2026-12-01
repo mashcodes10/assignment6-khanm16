@@ -8,15 +8,19 @@ import styled from "styled-components";
 import { ErrorMessage, InfoBlock, InfoData, InfoLabels } from "./shared.js";
 
 const Move = ({ move, index }) => {
-  const duration = Date.now() - move.date;
+  const duration = Math.floor((Date.now() - Date.parse(move.date)) / 1000);
   return (
     <tr>
       <th>{move.id ? move.id : index + 1}</th>
       <th>{duration} seconds</th>
       <th>
-        <NavLink to={`/profile/${move.player}`}>{move.player}</NavLink>
+        {move.player ? (
+          <NavLink to={`/profile/${move.player}`}>{move.player}</NavLink>
+        ) : (
+          String(move.user)
+        )}
       </th>
-      <th>{move.move}</th>
+      <th>{`${move.src} → ${move.dst}: ${(move.cards || []).map((c) => `${c.value} of ${c.suit}`).join(", ")}`}</th>
     </tr>
   );
 };
@@ -96,7 +100,7 @@ export const Results = () => {
   let [error, setError] = useState("");
   // Fetch data on load
   useEffect(() => {
-    fetch(`/v1/game/${id}`)
+    fetch(`/v1/game/${id}?moves`)
       .then((res) => res.json())
       .then((data) => {
         setGame(data);

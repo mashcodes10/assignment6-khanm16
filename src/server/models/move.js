@@ -13,13 +13,13 @@ const Move = new Schema(
     cards: { type: [CardState] },
     src: { type: String },
     dst: { type: String },
-    date: { type: Date },
+    date: { type: Date, default: Date.now },
   },
-  { _id: false },
+  {},
 );
 
 Move.pre("validate", async function () {
-  this.start = Date.now();
+  this.date ??= new Date();
 });
 
 export default mongoose.model("Move", Move);

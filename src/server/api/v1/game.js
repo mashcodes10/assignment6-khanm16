@@ -4,6 +4,7 @@
 import Joi from "joi";
 import {
   initialState,
+  validateMove,
   shuffleCards,
   filterGameForProfile,
   filterMoveForResults,
@@ -98,6 +99,7 @@ export default (app) => {
       } else {
         const state = game.state.toJSON();
         let results = filterGameForProfile(game);
+        results.drawCount = game.drawCount;
         results.start = Date.parse(results.start);
         results.cards_remaining =
           52 -
@@ -107,7 +109,10 @@ export default (app) => {
             state.stack4.length);
         // Do we need to grab the moves
         if (req.query.moves === "") {
-          const moves = await Move.find({ game: req.params.id });
+          const moves = [
+            ...(game.history || []),
+            ...(await Move.find({ game: req.params.id })),
+          ];
           state.moves = moves.map((move) => filterMoveForResults(move));
         }
         res.status(200).send(Object.assign({}, results, state));
@@ -115,6 +120,98 @@ export default (app) => {
     } catch (err) {
       console.log(`Game.get failure: ${err}`);
       res.status(404).send({ error: `unknown game: ${req.params.id}` });
+    }
+  });
+
+  app.put("/v1/game/:id", async (req, res) => {
+    if (!req.session.user)
+      return res.status(401).send({ error: "unauthorized" });
+    if (!mongoose.isValidObjectId(req.params.id))
+      return res.status(404).send({ error: "unknown game" });
+    const schema = Joi.object({
+      src: Joi.string()
+        .valid(
+          "draw",
+          "discard",
+          ...Array.from({ length: 7 }, (_, i) => `pile${i + 1}`),
+          ...Array.from({ length: 4 }, (_, i) => `stack${i + 1}`),
+        )
+        .required(),
+      dst: Joi.string()
+        .valid(
+          "draw",
+          "discard",
+          ...Array.from({ length: 7 }, (_, i) => `pile${i + 1}`),
+          ...Array.from({ length: 4 }, (_, i) => `stack${i + 1}`),
+        )
+        .required(),
+      cards: Joi.array()
+        .min(1)
+        .max(52)
+        .items(
+          Joi.object({
+            suit: Joi.string()
+              .valid("hearts", "diamonds", "clubs", "spades")
+              .required(),
+            value: Joi.alternatives()
+              .try(
+                Joi.number().integer().min(2).max(10),
+                Joi.string().valid(
+                  "ace",
+                  "jack",
+                  "queen",
+                  "king",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6",
+                  "7",
+                  "8",
+                  "9",
+                  "10",
+                ),
+              )
+              .required(),
+          }),
+        )
+        .required(),
+    });
+    const { value: move, error } = schema.validate(req.body);
+    if (error) return res.status(400).send({ error: error.details[0].message });
+    try {
+      const game = await Game.findById(req.params.id);
+      if (!game) return res.status(404).send({ error: "unknown game" });
+      if (String(game.owner) !== String(req.session.user._id))
+        return res.status(403).send({ error: "not the game owner" });
+      if (!game.active)
+        return res.status(400).send({ error: "game is inactive" });
+      let state;
+      try {
+        state = await validateMove(game.state, move, game.drawCount);
+      } catch (err) {
+        return res.status(400).send({ error: err.message });
+      }
+      // Persist state and history together in one atomic MongoDB document update.
+      const entry = new Move({ ...move, user: game.owner, game: game._id });
+      await entry.validate();
+      const updated = await Game.findOneAndUpdate(
+        { _id: game._id, moves: game.moves },
+        {
+          $set: { state },
+          $inc: { moves: 1 },
+          $push: { history: entry.toObject() },
+        },
+        { new: true, runValidators: true },
+      );
+      if (!updated)
+        return res
+          .status(409)
+          .send({ error: "Game changed; reload and try again" });
+      return res.send({ state: updated.state, moves: updated.moves });
+    } catch (err) {
+      console.error("Game.move failure:", err);
+      return res.status(500).send({ error: "failure saving move" });
     }
   });
 

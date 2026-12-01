@@ -30,7 +30,8 @@
     "build": "webpack",
     "start": "node --watch ./src/server/index.js",
     "start-test": "cross-env NODE_ENV=test node ./src/server/index.js",
-    "test": "cross-env NODE_ENV=test node --test --test-concurrency=1"
+    "test": "cross-env NODE_ENV=test node --test --test-concurrency=1",
+    "test:unit": "node --test test/unit/*.js"
   },
   "author": "G. Hemingway",
   "license": "ISC",

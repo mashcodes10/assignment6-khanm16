@@ -1,6 +1,3 @@
-/* Copyright G. Hemingway, @2026 - All rights reserved */
-"use strict";
-
 import React from "react";
 import styled from "styled-components";
 
@@ -8,16 +5,46 @@ const CardImg = styled.img`
   position: absolute;
   height: auto;
   width: 100%;
+  border-radius: 5px;
+  &[aria-pressed="true"] {
+    outline: 4px solid #ffd700;
+    filter: brightness(1.12);
+  }
 `;
 
-export const Card = ({ card, top, left, onClick }) => {
-  const source = card.up
-    ? `/images/${card.value}_of_${card.suit}.png`
-    : "/images/face_down.jpg";
-  const style = { left: `${left}%`, top: `${top}%` };
-  const id = `${card.suit}:${card.value}`;
-  return <CardImg id={id} onClick={onClick} style={style} src={source} />;
-};
+export const Card = ({
+  card,
+  top,
+  left,
+  selected,
+  onClick,
+  onDragStart,
+  onDragEnd,
+  disabled,
+}) => (
+  <CardImg
+    src={
+      card.up
+        ? `/images/${card.value}_of_${card.suit}.png`
+        : "/images/face_down.jpg"
+    }
+    alt={card.up ? `${card.value} of ${card.suit}` : "Face-down card"}
+    style={{ left: `${left}%`, top: `${top}px` }}
+    role="button"
+    tabIndex={disabled ? -1 : 0}
+    aria-pressed={selected}
+    draggable={!disabled && card.up}
+    onClick={onClick}
+    onKeyDown={(ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        onClick(ev);
+      }
+    }}
+    onDragStart={onDragStart}
+    onDragEnd={onDragEnd}
+  />
+);
 
 const PileBase = styled.div`
   margin: 5px;
@@ -28,35 +55,66 @@ const PileBase = styled.div`
   width: 12%;
 `;
 
-const PileFrame = styled.div`
-  margin-top: 140%;
-`;
-
 export const Pile = ({
+  name,
   cards = [],
   spacing = 8,
   horizontal = false,
-  up,
+  selection,
+  disabled,
   onClick,
-}) => {
-  const children = cards.map((card, i) => {
-    const top = horizontal ? 0 : i * spacing;
-    const left = horizontal ? i * spacing : 0;
-    return (
+  onDragStart,
+  onDrop,
+  onDragEnd,
+}) => (
+  <PileBase
+    aria-label={name}
+    onClick={(ev) => {
+      ev.stopPropagation();
+      onClick(-1);
+    }}
+    onDragOver={(ev) => {
+      ev.preventDefault();
+      ev.dataTransfer.dropEffect = "move";
+    }}
+    onDrop={(ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      onDrop();
+    }}
+  >
+    <div
+      role="button"
+      aria-label={`${name}${cards.length ? "" : " (empty)"}`}
+      tabIndex={disabled ? -1 : 0}
+      onKeyDown={(ev) => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          ev.stopPropagation();
+          onClick(-1);
+        }
+      }}
+      style={{
+        boxSizing: "content-box",
+        paddingTop: "140%",
+        height: horizontal ? 0 : Math.max(0, cards.length - 1) * spacing * 3,
+      }}
+    />
+    {cards.map((card, i) => (
       <Card
-        key={i}
+        key={`${card.suit}:${card.value}`}
         card={card}
-        up={up}
-        top={top}
-        left={left}
-        onClick={onClick}
+        top={horizontal ? 0 : i * spacing * 3}
+        left={horizontal ? i * spacing : 0}
+        selected={selection?.src === name && i >= selection.index}
+        disabled={disabled}
+        onClick={(ev) => {
+          ev.stopPropagation();
+          onClick(i);
+        }}
+        onDragStart={(ev) => onDragStart(ev, i)}
+        onDragEnd={onDragEnd}
       />
-    );
-  });
-  return (
-    <PileBase>
-      <PileFrame />
-      {children}
-    </PileBase>
-  );
-};
+    ))}
+  </PileBase>
+);

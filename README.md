@@ -96,3 +96,42 @@ Your repo must be compliant with these steps.  It is easy to practice this on yo
  ## Testing Code - Useful, but different
  
  * Github Actions are not required for this assignment, but I have provided the testing code from prior assignment to help in your development.
+
+## Local development and Assignment 5 implementation
+
+Use Node.js 22.18+ (or a newer supported Node release).
+
+1. Run `npm install` and `npm run build`.
+2. Set the MongoDB URL in `config/config.json` to your running MongoDB server.
+3. Run `npm start` and open http://localhost:8080.
+4. Register, sign in, and start a Klondike game with Draw 1 or Draw 3.
+
+Select a face-up card and then its destination, or drag the selected sequence.
+Empty tableau piles accept kings; foundations build in suit from ace to king.
+Click the stock to draw; click its empty slot to recycle the waste.
+Click the background or a face-down tableau card, or press Escape, to cancel selection.
+
+`PUT /v1/game/:id` requires the logged-in owner. It validates the move before
+atomically updating the board, move count, and embedded `history` in the game
+MongoDB document. A move-count comparison rejects concurrent updates with 409.
+`GET /v1/game/:id?moves` includes saved history (including legacy Move documents).
+The client only replaces its board after server confirmation and refreshes after
+an error. Win detection is intentionally omitted, as allowed by this assignment.
+
+Run `npm run test:unit` for rule and HTTP route tests without MongoDB. The route
+tests use mocked database methods. The original `npm test` API suite requires a
+MongoDB test database and a separately running `npm run start-test` server.
+
+
+### Verification completed
+
+- `npm run build`: passes.
+- `npm test`: 48 tests pass with a real MongoDB instance and the test server running.
+- `test/integration/gameplay.js` verifies Draw 1 and Draw 3 through stock exhaustion
+  and recycling, compares every saved state with MongoDB, checks persisted history,
+  and rejects anonymous, non-owner, and malformed requests.
+- Browser checks: registration/login, starting a game, selection and Escape,
+  two-click moves, dragging a two-card sequence, revealing a covered card,
+  ace-to-foundation and foundation-to-tableau moves, kings on empty piles,
+  invalid-move recovery, three-card draws, reload persistence, and results history.
+- Browser console: no errors observed during the final game-page check.

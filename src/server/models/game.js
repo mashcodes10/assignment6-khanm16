@@ -4,6 +4,7 @@
 import mongoose from "mongoose";
 const Schema = mongoose.Schema;
 import CardState from "./card_state.js";
+import Move from "./move.js";
 
 /* Schema for overall solitaire game state */
 const KlondykeGameState = new Schema(
@@ -42,10 +43,11 @@ const Game = new Schema({
   score: { type: Number, default: 0 },
   won: { type: Boolean, default: false },
   moves: { type: Number, default: 0 },
+  history: { type: [Move.schema], default: [] },
 });
 
-Game.pre("validate", async function (next) {
-  this.start = Date.now();
+Game.pre("validate", async function () {
+  if (this.isNew) this.start ??= new Date();
 });
 
 export default mongoose.model("Game", Game);
