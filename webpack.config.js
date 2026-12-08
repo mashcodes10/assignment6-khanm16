@@ -9,8 +9,8 @@ const __dirname = url.fileURLToPath(new URL(".", import.meta.url));
 export default {
   context: path.join(__dirname, "/src/client"),
   entry: "./main.js",
-  mode: "development",
-  devtool: "eval-source-map",
+  mode: process.env.NODE_ENV === "production" ? "production" : "development",
+  devtool: process.env.NODE_ENV === "production" ? false : "eval-source-map",
   output: {
     filename: "[name].js",
     path: path.resolve(__dirname, "public/js"),

@@ -3,15 +3,38 @@
 
 import React from "react";
 import styled from "styled-components";
+import { NavLink } from "react-router";
 
 const LandingBase = styled.div`
-  display: flex;
-  justify-content: center;
   grid-area: main;
+  max-width: 760px;
+  margin: 3rem auto;
+  padding: 0 1.5rem;
+  line-height: 1.7;
+  h1 { color: #183c38; }
+  a { color: #165e50; font-weight: 600; }
 `;
 
 export const Landing = () => (
   <LandingBase>
-    <h1 className="text-blue-800">This is my landing page!</h1>
+    <h1>Klondike Solitaire</h1>
+    <p>A classic game, saved as you play. Register or log in, open your profile,
+      and start a new Klondike game.</p>
+    <p><NavLink to="/register">Create an account</NavLink>{" · "}
+      <NavLink to="/login">Log in</NavLink></p>
+    <h2>Derby Day: what to test</h2>
+    <ul>
+      <li>Native account registration and login.</li>
+      <li>Start Klondike with Draw 1 or Draw 3.</li>
+      <li>Select a face-up card, then click its destination, or drag a sequence.</li>
+      <li>Build foundations from ace to king in suit; build tableau piles in
+        descending, alternating colors. Empty tableau piles accept kings.</li>
+      <li>Draw from the stock and recycle it when empty.</li>
+      <li>Press Escape or click the background to cancel selection.</li>
+      <li>Reload a game to check that its state was saved.</li>
+    </ul>
+    <p>Additional Assignment 6 features are still in development: profile editing,
+      clickable move replay, GitHub login, autocomplete, end-of-game recognition,
+      and undo/redo.</p>
   </LandingBase>
 );

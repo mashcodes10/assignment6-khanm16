@@ -1,0 +1,57 @@
+# Production deployment
+
+Destination: https://solitaire.mashiurkhan.com
+AWS account: 003720987708; region: us-west-2
+Instance: i-0452789bcf7cdd809 (Ubuntu 24.04, t3.small)
+Elastic IP: 184.36.214.155
+Disk: 30 GiB encrypted gp3. CPU credits: Standard (no surplus CPU charges).
+
+Only Nginx ports 80 and 443 are public. SSH is restricted to the published
+us-west-2 EC2 Instance Connect range, 18.237.140.160/29. The app listens on
+127.0.0.1:8080. MongoDB and Redis have no published ports.
+
+Docker Compose starts the app, authenticated MongoDB, and persistent Redis
+sessions after reboot. Generate SESSION_SECRET and MONGO_PASSWORD on the server,
+store them in /opt/solitaire/.env with mode 600, and never commit them.
+
+Install deploy/nginx.conf as /etc/nginx/sites-available/solitaire, enable it,
+and obtain a CA-issued certificate using certbot for solitaire.mashiurkhan.com.
+Cloudflare manages the DNS-only A record for this subdomain. HTTPS terminates
+at Nginx using a Let's Encrypt certificate. If Cloudflare proxying is enabled
+later, use Full (strict) encryption. Do not change the root website's DNS.
+
+Install deploy/backup.sh as a root-owned executable and schedule it daily.
+It keeps seven days of compressed database dumps on the encrypted server disk.
+These local backups protect against database mistakes, but not loss of the disk;
+copy backups off the instance for disaster recovery.
+
+Health: GET /healthz should return HTTP 200 with {"status":"ok"}.
+Update: replace app source, then run docker compose up -d --build in /opt/solitaire.
+Never run docker compose down -v against production: it deletes database volumes.
+
+SolitaireServerSSM is trusted only by ec2.amazonaws.com and has the AWS-managed
+AmazonSSMManagedInstanceCore policy. Its instance profile is attached only
+to the solitaire instance. This permits SSM agent management
+and authenticated remote deployment commands, without opening more SSH ports.
+Private transfer bucket: solitaire-deploy-003720987708 (public access blocked).
+Release archives are encrypted at rest. The server role has no S3 access;
+short-lived presigned URLs transfer release archives.
+
+Expected base cost at 730 hours/month: t3.small about $15.18, gp3 about $2.40,
+public IPv4 about $3.65, plus small S3/data transfer charges and applicable taxes.
+Approved monthly limit: $40. This estimate is not an AWS-enforced spending cap.
+
+The certificate was issued December 8, 2026 and initially expires March 8, 2027.
+certbot.timer renews it and a deployment hook reloads Nginx after renewal.
+
+## Verification
+
+Production build and all seven unit tests pass. Webpack reports three bundle-size
+performance warnings; these are build-time warnings, not browser console errors.
+Public HTTPS tests passed: health endpoint, registration, login, Secure/HttpOnly/
+SameSite cookies, Draw 3, saved move history, reload persistence, invalid move
+rejection, and server-side logout invalidation. HTTP redirects to HTTPS.
+The live landing page was checked in Chrome. MongoDB and Redis are healthy;
+only the application port is bound to the host loopback interface. An initial
+compressed database backup was created successfully. Automatic app restart and
+certificate renewal are configured. A disruptive restart test was not performed.

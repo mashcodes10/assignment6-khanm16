@@ -1,16 +1,28 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
 export const Logout = ({ logOut }) => {
   let navigate = useNavigate();
+  const [error, setError] = useState("");
   useEffect(() => {
-    // Log out the actual user - i.e. clear user data
-    logOut();
-    // Go to login page
-    navigate("/login");
-  });
-  return <></>;
+    let cancelled = false;
+    const logout = async () => {
+      try {
+        const response = await fetch("/v1/session", { method: "DELETE" });
+        if (!response.ok) throw new Error("Unable to log out. Please retry.");
+        if (!cancelled) {
+          logOut();
+          navigate("/login", { replace: true });
+        }
+      } catch (err) {
+        if (!cancelled) setError(err.message);
+      }
+    };
+    logout();
+    return () => { cancelled = true; };
+  }, [logOut, navigate]);
+  return <p role="status">{error || "Logging out…"}</p>;
 };
