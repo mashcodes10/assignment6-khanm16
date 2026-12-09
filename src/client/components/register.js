@@ -2,6 +2,7 @@
 "use strict";
 
 import React, { useState, useEffect } from "react";
+import { GitHubLogin } from "./github-login.js";
 import { useNavigate } from "react-router";
 import {
   ErrorMessage,
@@ -83,6 +84,7 @@ export const Register = () => {
           onAccept={onAcceptRegister}
         />
       ) : null}
+      <GitHubLogin />
       <ErrorMessage msg={error} />
       <FormBase>
         <FormLabel htmlFor="username">Username:</FormLabel>

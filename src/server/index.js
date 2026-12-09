@@ -25,14 +25,17 @@ const setupServer = async () => {
   const conf = await envConfig("./config/config.json", env);
   const port = process.env.PORT ? process.env.PORT : conf.port;
   const production = env === "production";
-  const secret = process.env.SESSION_SECRET || (!production && "local-development-only");
+  const secret =
+    process.env.SESSION_SECRET || (!production && "local-development-only");
   if (!secret) throw new Error("SESSION_SECRET is required in production");
   if (production && !process.env.REDIS_URL)
     throw new Error("REDIS_URL is required in production");
   let store;
   if (process.env.REDIS_URL) {
     const client = createClient({ url: process.env.REDIS_URL });
-    client.on("error", (err) => console.error("Session store error:", err.message));
+    client.on("error", (err) =>
+      console.error("Session store error:", err.message),
+    );
     await client.connect();
     store = new RedisStore({ client, prefix: "solitaire:" });
   }
@@ -41,7 +44,9 @@ const setupServer = async () => {
   let app = express();
   app.disable("x-powered-by");
   if (production) app.set("trust proxy", 1);
-  app.use(logger("dev"));
+  app.use(
+    logger("dev", { skip: (req) => req.path.startsWith("/v1/auth/github") }),
+  );
   app.use(express.static(path.join(__dirname, "../../public")));
   // Setup pipeline session support
   app.store = session({

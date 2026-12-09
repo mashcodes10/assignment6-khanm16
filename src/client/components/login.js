@@ -2,6 +2,7 @@
 "use strict";
 
 import React, { useState, useEffect } from "react";
+import { GitHubLogin } from "./github-login.js";
 import { useNavigate } from "react-router";
 import {
   ErrorMessage,
@@ -44,11 +45,32 @@ export const Login = (props) => {
   };
 
   useEffect(() => {
+    const outcome = new URLSearchParams(window.location.search).get("github");
+    if (outcome === "success") {
+      fetch("/v1/session", { cache: "no-store" })
+        .then((res) => res.json())
+        .then(async (session) => {
+          if (!session.username)
+            throw new Error("Your session expired. Please sign in again.");
+          await props.logIn(session.username);
+          navigate(`/profile/${session.username}`, { replace: true });
+        })
+        .catch((err) => setError(err.message));
+    } else if (outcome) {
+      const messages = {
+        denied: "GitHub sign-in was canceled. You can try again.",
+        expired: "GitHub sign-in expired. Please try again.",
+        unavailable: "GitHub sign-in is currently unavailable.",
+        failed: "Unable to sign in with GitHub. Please try again.",
+      };
+      setError(messages[outcome] || messages.failed);
+    }
     document.getElementById("username").focus();
   }, []);
 
   return (
     <div style={{ gridArea: "main" }}>
+      <GitHubLogin />
       <ErrorMessage msg={error} />
       <FormBase onSubmit={onSubmit}>
         <FormLabel htmlFor="username">Username:</FormLabel>

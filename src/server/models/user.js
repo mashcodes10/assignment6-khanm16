@@ -18,8 +18,19 @@ const User = new Schema({
   first_name: { type: String, default: "" },
   last_name: { type: String, default: "" },
   city: { type: String, default: "" },
-  hash: { type: String, required: true },
-  salt: { type: String, required: true },
+  githubId: { type: String, unique: true, sparse: true },
+  hash: {
+    type: String,
+    required: function () {
+      return !this.githubId;
+    },
+  },
+  salt: {
+    type: String,
+    required: function () {
+      return !this.githubId;
+    },
+  },
   games: [{ type: Schema.Types.ObjectId, ref: "Game" }],
 });
 
@@ -41,7 +52,10 @@ User.virtual("password").set(function (password) {
 });
 
 User.method("authenticate", function (plainText) {
-  return encryptPassword(this.salt, plainText) === this.hash;
+  return (
+    Boolean(this.hash && this.salt) &&
+    encryptPassword(this.salt, plainText) === this.hash
+  );
 });
 
 User.pre("save", async function () {

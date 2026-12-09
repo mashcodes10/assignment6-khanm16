@@ -104,3 +104,18 @@ configuration constructs `MONGODB_URI` from `MONGO_PASSWORD`. Secrets are stored
 on the server and excluded from version control.
 
 See [deployment notes](deploy/README.md) for service configuration and operations.
+
+### GitHub sign-in configuration
+
+Both login and registration offer GitHub OAuth when configured. GitHub supplies
+identity, name, location, and a verified email (or its noreply address). Returning
+users are identified by their stable GitHub ID. Native accounts are never linked
+by matching email alone. GitHub-only accounts have no local password.
+
+Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in the server's private `.env`
+file. Register the OAuth app with homepage `https://solitaire.mashiurkhan.com`
+and callback `https://solitaire.mashiurkhan.com/v1/auth/github/callback`.
+Compose supplies `GITHUB_CALLBACK_URL`; for local development, set it to your
+registered local callback. Keep credentials out of Git and browser bundles.
+The flow uses session-bound, single-use state and PKCE; GitHub tokens are used
+only to retrieve identity during sign-in and are not stored.
