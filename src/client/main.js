@@ -3,11 +3,10 @@
 
 import React, { useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
-import styled from "styled-components";
-import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import "./base.css";
-import { Header } from "./components/header.js";
+import { Shell } from "./components/shell.js";
 import { Landing } from "./components/landing.js";
 import { Login } from "./components/login.js";
 import { Logout } from "./components/logout.js";
@@ -26,27 +25,6 @@ const defaultUser = {
   city: "",
   games: [],
 };
-
-const GridBase = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "hd" "sb" "main" "ft";
-  align-content: start;
-  min-height: 100vh;
-  > * {
-    min-width: 0;
-  }
-  > :not(header) {
-    width: calc(100% - 40px);
-    max-width: 1180px;
-    justify-self: center;
-  }
-  @media (max-width: 600px) {
-    > :not(header) {
-      width: calc(100% - 24px);
-    }
-  }
-`;
 
 /***
  *
@@ -111,51 +89,48 @@ const MyApp = () => {
     setState(defaultUser);
   }, []);
 
+  const shell = (element) => <Shell user={state}>{element}</Shell>;
+
   return (
     <BrowserRouter>
-      <GridBase>
-        <Header
-          user={state.username}
-          email={state.primary_email}
-          displayName={[state.first_name, state.last_name]
-            .filter(Boolean)
-            .join(" ")}
-          city={state.city}
+      <Routes>
+        <Route
+          index
+          element={
+            state.username ? (
+              <Navigate to={`/profile/${state.username}`} replace={true} />
+            ) : (
+              <Landing logIn={logIn} />
+            )
+          }
         />
-        <Routes>
-          <Route index element={<Landing />} />
-          <Route path="/login" element={<Login logIn={logIn} />} />
-          <Route path="/logout" element={<Logout logOut={logOut} />} />
-          <Route
-            path="/register"
-            element={
-              <CheckRegister loggedIn={loggedIn()} username={state.username} />
-            }
-          />
-          <Route
-            path="/profile/:username"
-            element={<Profile currentUser={state.username} />}
-          />
-          <Route
-            path="/edit"
-            element={
-              <ReqUser user={state}>
-                <EditProfile username={state.username} onSaved={logIn} />
-              </ReqUser>
-            }
-          />
-          <Route
-            path="/start"
-            element={
-              <ReqUser user={state}>
-                <Start />
-              </ReqUser>
-            }
-          />
-          <Route path="/game/:id" element={<Game user={state} />} />
-          <Route path="/results/:id" element={<Results user={state} />} />
-        </Routes>
-      </GridBase>
+        <Route path="/login" element={<Login logIn={logIn} />} />
+        <Route path="/logout" element={<Logout logOut={logOut} />} />
+        <Route
+          path="/register"
+          element={
+            <CheckRegister loggedIn={loggedIn()} username={state.username} />
+          }
+        />
+        <Route
+          path="/profile/:username"
+          element={shell(<Profile currentUser={state.username} />)}
+        />
+        <Route
+          path="/edit"
+          element={
+            <ReqUser user={state}>
+              {shell(<EditProfile username={state.username} onSaved={logIn} />)}
+            </ReqUser>
+          }
+        />
+        <Route
+          path="/start"
+          element={<ReqUser user={state}>{shell(<Start />)}</ReqUser>}
+        />
+        <Route path="/game/:id" element={shell(<Game user={state} />)} />
+        <Route path="/results/:id" element={shell(<Results user={state} />)} />
+      </Routes>
     </BrowserRouter>
   );
 };

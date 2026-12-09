@@ -1,92 +1,89 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { Fragment } from "react";
+import React from "react";
 import { NavLink } from "react-router-dom";
-import styled from "styled-components";
 
-const Game = ({ game }) => {
-  const date = new Date(game.start);
-  const url = `/${game.active ? "game" : "results"}/${game.id}`;
-  return (
-    <tr>
-      <td>
-        <NavLink to={url}>{game.active ? "Active" : "Complete"}</NavLink>
-      </td>
-      <td>{date.toLocaleString()}</td>
-      <td>{game.moves}</td>
-      <td>{game.score}</td>
-      <td>{game.game}</td>
-      <td>
-        <NavLink
-          to={`/results/${game.id}`}
-          aria-label={`View results for game started ${date.toLocaleString()}`}
-        >
-          Results
-        </NavLink>
-      </td>
-    </tr>
-  );
+const statusOf = (game) =>
+  game.active ? "Active" : game.won ? "Won" : "Ended";
+
+const Status = ({ game }) => {
+  const status = statusOf(game);
+  return <span className={`pill ${status.toLowerCase()}`}>{status}</span>;
 };
 
-const GameHeaderBase = styled.div`
-  display: flex;
-  margin: 1em;
-  & > a {
-    margin-right: 1em;
-  }
-  & > h4 {
-    margin: 0;
-    flex-grow: 1;
-  }
-`;
+const when = (game) => new Date(game.start).toLocaleString();
+const mode = (game) => `Draw ${game.drawCount || 1}`;
+const urlOf = (game) => `/${game.active ? "game" : "results"}/${game.id}`;
 
-const GameHeader = ({ count, toCreateGame }) => {
+export const GameList = ({ games }) => {
+  if (!games.length) return <p className="muted">No games yet.</p>;
   return (
-    <GameHeaderBase>
-      <h4>
-        Games ({count}
-        ):
-      </h4>
-      {toCreateGame ? (
-        <NavLink id="startLink" style={{ marginBottom: "1em" }} to="/start">
-          Start new game
-        </NavLink>
-      ) : null}
-    </GameHeaderBase>
-  );
-};
-
-const GameTable = styled.table`
-  width: 100%;
-  text-align: center;
-  @media (max-width: 499px) {
-    & > tbody > tr > td:nth-of-type(2),
-    & > thead > tr > th:nth-of-type(2) {
-      display: none;
-    }
-  }
-`;
-
-export const GameList = ({ games, toCreateGame }) => {
-  // Build array of games
-  let gameList = games.map((game, index) => <Game key={index} game={game} />);
-  return (
-    <Fragment>
-      <GameHeader count={games.length} toCreateGame={toCreateGame} />
-      <GameTable>
-        <thead>
-          <tr>
-            <th>Status</th>
-            <th>Start Date</th>
-            <th># of Moves</th>
-            <th>Score</th>
-            <th>Game Type</th>
-            <th>History</th>
-          </tr>
-        </thead>
-        <tbody>{gameList}</tbody>
-      </GameTable>
-    </Fragment>
+    <>
+      <div className="table-wrap game-table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Status</th>
+              <th scope="col">Started</th>
+              <th scope="col">Moves</th>
+              <th scope="col">Mode</th>
+              <th scope="col">Score</th>
+              <th scope="col">
+                <span className="visually-hidden">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {games.map((game) => (
+              <tr key={game.id}>
+                <td>
+                  <Status game={game} />
+                </td>
+                <td>{when(game)}</td>
+                <td>{game.moves}</td>
+                <td>{mode(game)}</td>
+                <td>{game.score ?? 0}</td>
+                <td style={{ textAlign: "right" }}>
+                  {game.active && (
+                    <>
+                      <NavLink
+                        to={urlOf(game)}
+                        aria-label={`Resume game started ${when(game)}`}
+                      >
+                        Resume
+                      </NavLink>
+                      {" · "}
+                    </>
+                  )}
+                  <NavLink
+                    to={`/results/${game.id}`}
+                    aria-label={`View results for game started ${when(game)}`}
+                  >
+                    Results
+                  </NavLink>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="game-rows">
+        {games.map((game) => (
+          <NavLink key={game.id} to={urlOf(game)}>
+            <Status game={game} />
+            <span>
+              <b style={{ fontWeight: 500 }}>{when(game)}</b>
+              <small className="muted">
+                {game.moves} moves · {mode(game)}
+              </small>
+            </span>
+            <span aria-hidden="true" className="muted" style={{ flex: "none" }}>
+              ›
+            </span>
+          </NavLink>
+        ))}
+      </div>
+    </>
   );
 };

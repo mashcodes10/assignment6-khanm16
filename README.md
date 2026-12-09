@@ -150,15 +150,17 @@ undone moves. A monotonic revision guards all game writes against stale updates.
 
 ### Client build and presentation
 
-The client uses Preact's compatibility runtime, React Router DOM 7, and
-styled-components. Webpack aliases the existing React component imports to
-Preact. Babel targets Chrome 110 and later. The production build is one
-self-contained `public/main.js`, served at `/main.js`; no application JavaScript
-is moved into CDN scripts or hidden chunks. The current measured size is
-142,801 bytes (50,231 bytes gzipped), down from 396,970 bytes before optimization.
-The interface uses a responsive ivory-and-green card-table design with local CSS
-card artwork, visible keyboard focus, and horizontal table scrolling on small
-screens. Only Klondike is offered by the new-game screen and accepted by its API.
+The client uses Preact's compatibility runtime and React Router DOM 7, styled by
+one stylesheet, `src/client/base.css`. Webpack aliases the existing React
+component imports to Preact. Babel targets Chrome 110 and later. The production
+build is one self-contained `public/main.js`, served at `/main.js`; no
+application JavaScript is moved into CDN scripts or hidden chunks. The current
+measured size is 124,101 bytes (39,885 bytes gzipped), down from 396,970 bytes
+before optimization.
+The interface uses the "Sage" design: a sidebar on desktop, a top bar and
+bottom tab bar on phones, cards drawn in CSS (no image requests), a full
+7-column board that fits a 390px-wide phone, visible keyboard focus, and an
+in-board dialog when no foundation moves remain. Only Klondike is offered by the new-game screen and accepted by its API.
 
 Dependencies are locked in `package-lock.json`; production images use `npm ci`.
 See [deployment verification and rubric audit](deploy/README.md) for checked

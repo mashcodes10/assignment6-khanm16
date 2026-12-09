@@ -71,6 +71,7 @@ export const filterGameForProfile = (game) => ({
   won: game.won,
   id: game._id,
   game: game.game || "klondike",
+  drawCount: game.drawCount || 1,
   start: game.start,
   end: game.end,
   moves: game.moves,

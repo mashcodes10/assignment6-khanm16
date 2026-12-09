@@ -3,111 +3,114 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { NavLink, useParams } from "react-router-dom";
-import styled from "styled-components";
 import { autocomplete, nextFoundationMove } from "../../shared/autocomplete.js";
 import { Pile } from "./pile.js";
 
-const CardRow = styled.div`
-  position: relative;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  justify-content: center;
-  align-items: flex-start;
-  margin: 0 auto 2em;
-  min-width: 620px;
-  max-width: 1060px;
-`;
+const emptyBoard = () => ({
+  pile1: [],
+  pile2: [],
+  pile3: [],
+  pile4: [],
+  pile5: [],
+  pile6: [],
+  pile7: [],
+  stack1: [],
+  stack2: [],
+  stack3: [],
+  stack4: [],
+  draw: [],
+  discard: [],
+});
 
-const CardRowGap = styled.div`
-  flex-grow: 2;
-`;
+const initialInfo = {
+  active: true,
+  canPlay: false,
+  endgame: "playing",
+  won: false,
+  canUndo: false,
+  canRedo: false,
+  moves: 0,
+  start: null,
+  end: null,
+};
 
-const GameBase = styled.div`
-  grid-area: main;
-  margin: 28px auto;
-  padding: 22px;
-  border-radius: 20px;
-  background: radial-gradient(ellipse at top, #286b55, #164a3d 75%);
-  color: #f5f2e5;
-  box-shadow:
-    0 16px 48px #163a3526,
-    inset 0 0 0 1px #ffffff20;
-  overflow-x: auto;
-  a {
-    color: #f5dfae;
-  }
-  > p {
-    font-size: 0.9rem;
-  }
-  [aria-label="Game history controls"] {
-    display: inline-flex;
-    gap: 8px;
-    margin-right: 8px;
-  }
-  button {
-    background: #f7f2e6;
-    color: #164a3d;
-  }
-  section[role="alertdialog"] {
-    background: #fffaf0;
-    color: #263f35;
-    padding: 20px;
-    border-radius: 12px;
-    margin: 16px 0;
-  }
-  h2 {
-    margin-top: 0;
-    font-size: 1.3rem;
-  }
-`;
+const time = (value) => {
+  if (value === null || value === undefined) return null;
+  const ms = new Date(value).getTime();
+  return Number.isFinite(ms) ? ms : null;
+};
+
+export const clock = (ms) => {
+  if (ms === null || !Number.isFinite(ms)) return "—";
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = String(seconds % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+};
 
 export const Game = () => {
   const { id } = useParams();
-  let [state, setState] = useState({
-    pile1: [],
-    pile2: [],
-    pile3: [],
-    pile4: [],
-    pile5: [],
-    pile6: [],
-    pile7: [],
-    stack1: [],
-    stack2: [],
-    stack3: [],
-    stack4: [],
-    draw: [],
-    discard: [],
-  });
+  const [state, setState] = useState(emptyBoard);
   const [selection, setSelection] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [drawCount, setDrawCount] = useState(1);
   const pending = useRef(false);
   const [autoRunning, setAutoRunning] = useState(false);
   const [notice, setNotice] = useState("");
   const autoController = useRef(null);
-  const [gameInfo, setGameInfo] = useState({
-    active: true,
-    canPlay: false,
-    endgame: "playing",
-    won: false,
-  });
+  const [gameInfo, setGameInfo] = useState(initialInfo);
   const [dismissedEnd, setDismissedEnd] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const keepPlaying = useRef(null);
+
   const applyInfo = (data) => {
-    setGameInfo({
+    setGameInfo((info) => ({
+      ...info,
       active: data.active,
       canPlay: data.canPlay,
       endgame: data.endgame,
       won: data.won,
       canUndo: data.canUndo,
       canRedo: data.canRedo,
-    });
+      moves: typeof data.moves === "number" ? data.moves : info.moves,
+      start: data.start !== undefined ? time(data.start) : info.start,
+      end: time(data.end),
+    }));
     if (data.endgame !== "blocked") setDismissedEnd(false);
   };
   const blocked =
     gameInfo.active && gameInfo.canPlay && gameInfo.endgame === "blocked";
+  const showBlocked = blocked && !busy && !dismissedEnd;
 
   useEffect(() => () => autoController.current?.abort(), [id]);
+
+  useEffect(() => {
+    if (!gameInfo.active) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [gameInfo.active]);
+
+  useEffect(() => {
+    if (showBlocked) keepPlaying.current?.focus();
+  }, [showBlocked]);
+
+  const reload = async (signal) => {
+    try {
+      const response = await fetch(`/v1/game/${id}`, {
+        cache: "no-store",
+        signal,
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setState(data.state);
+        applyInfo(data);
+      }
+    } catch {
+      /* Keep the last server-confirmed board while offline. */
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -118,20 +121,16 @@ export const Game = () => {
     setNotice("");
     setError("");
     setDismissedEnd(false);
-    setGameInfo({
-      active: true,
-      canPlay: false,
-      endgame: "playing",
-      won: false,
-    });
+    setGameInfo(initialInfo);
     const load = async () => {
       try {
-        const response = await fetch(`/v1/game/${id}`);
+        const response = await fetch(`/v1/game/${id}`, { cache: "no-store" });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error);
+        if (!response.ok) throw new Error(data.error || "Unable to load game");
         if (!cancelled) {
-          setState(data.state || data);
+          setState(data.state);
           applyInfo(data);
+          setDrawCount(data.drawCount || 1);
         }
       } catch (err) {
         if (!cancelled) setError(err.message);
@@ -179,17 +178,7 @@ export const Game = () => {
       applyInfo(data);
     } catch (err) {
       setError(err.message);
-      // Keep the last confirmed board; refresh in case another tab changed it.
-      try {
-        const response = await fetch(`/v1/game/${id}`);
-        if (response.ok) {
-          const data = await response.json();
-          setState(data.state || data);
-          applyInfo(data);
-        }
-      } catch {
-        /* The last confirmed board remains visible while offline. */
-      }
+      await reload();
     } finally {
       pending.current = false;
       setBusy(false);
@@ -244,19 +233,7 @@ export const Game = () => {
     } catch (err) {
       if (!controller.signal.aborted) {
         setError(err.message);
-        try {
-          const response = await fetch(`/v1/game/${id}`, {
-            cache: "no-store",
-            signal: controller.signal,
-          });
-          if (response.ok) {
-            const data = await response.json();
-            setState(data.state);
-            applyInfo(data);
-          }
-        } catch {
-          /* Preserve the last server-confirmed board while offline. */
-        }
+        await reload(controller.signal);
       }
     } finally {
       if (!controller.signal.aborted) {
@@ -287,16 +264,7 @@ export const Game = () => {
       setNotice(direction === "undo" ? "Move undone." : "Move redone.");
     } catch (err) {
       setError(err.message);
-      try {
-        const response = await fetch(`/v1/game/${id}`, { cache: "no-store" });
-        if (response.ok) {
-          const data = await response.json();
-          setState(data.state);
-          applyInfo(data);
-        }
-      } catch {
-        /* Keep the last confirmed board while offline. */
-      }
+      await reload();
     } finally {
       pending.current = false;
       setBusy(false);
@@ -316,27 +284,26 @@ export const Game = () => {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to end game");
-      setGameInfo((info) => ({ ...info, ...data, canPlay: false }));
+      setGameInfo((info) => ({
+        ...info,
+        active: data.active,
+        won: data.won,
+        end: time(data.end),
+        canPlay: false,
+      }));
     } catch (err) {
       setError(err.message);
-      try {
-        const response = await fetch(`/v1/game/${id}`, { cache: "no-store" });
-        if (response.ok) {
-          const data = await response.json();
-          setState(data.state);
-          applyInfo(data);
-        }
-      } catch {
-        /* Keep the last confirmed game while offline. */
-      }
+      await reload();
     } finally {
       pending.current = false;
       setBusy(false);
     }
   };
 
+  const playable = !busy && gameInfo.canPlay && gameInfo.active;
+
   const choose = (name, index) => {
-    if (busy || !gameInfo.canPlay || !gameInfo.active) return;
+    if (!playable) return;
     if (name === "draw") {
       setSelection(null);
       if (state.draw.length) submit("draw", "discard", null);
@@ -360,21 +327,20 @@ export const Game = () => {
     }
   };
 
-  const pile = (name, spacing = 8) => (
+  const pile = (name, fan = false, emptyMark = "") => (
     <Pile
       key={name}
       name={name}
       cards={state[name]}
-      spacing={spacing}
+      fan={fan}
+      emptyMark={emptyMark}
       selection={selection}
-      disabled={busy || !gameInfo.canPlay || !gameInfo.active}
+      disabled={!playable}
       onClick={(index) => choose(name, index)}
       onDragStart={(ev, index) => {
         const cards = state[name].slice(index);
         if (
-          busy ||
-          !gameInfo.canPlay ||
-          !gameInfo.active ||
+          !playable ||
           name === "draw" ||
           !cards[0]?.up ||
           (!name.startsWith("pile") && cards.length !== 1)
@@ -394,98 +360,151 @@ export const Game = () => {
     />
   );
 
+  const elapsed =
+    gameInfo.start === null
+      ? null
+      : (gameInfo.active ? now : (gameInfo.end ?? now)) - gameInfo.start;
+  const selected = selection
+    ? selection.cards.map((card) => `${card.value} of ${card.suit}`).join(", ")
+    : "";
+  const status = busy
+    ? autoRunning
+      ? "Moving cards to foundations…"
+      : "Saving move…"
+    : !gameInfo.active
+      ? "View Results to review this game."
+      : !gameInfo.canPlay
+        ? "You are viewing someone else's game."
+        : selection
+          ? `Selected ${selected}. Choose a destination, or press Escape to cancel.`
+          : "Select a card, then a destination. Click the stock to draw or recycle.";
+
   return (
-    <GameBase onClick={() => setSelection(null)} aria-busy={busy}>
-      <p>
+    <>
+      <div className="toolbar" aria-busy={busy}>
+        <div className="title">
+          <b>Klondike</b>
+          <span className="muted small">
+            Draw {drawCount} · {gameInfo.moves} move
+            {gameInfo.moves === 1 ? "" : "s"} ·{" "}
+            <span aria-label="Elapsed time">{clock(elapsed)}</span>
+          </span>
+        </div>
+        <div className="actions" aria-label="Game history controls">
+          <button
+            type="button"
+            className="btn secondary sm"
+            disabled={busy || !gameInfo.canUndo}
+            onClick={() => changeHistory("undo")}
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            className="btn secondary sm"
+            disabled={busy || !gameInfo.canRedo}
+            onClick={() => changeHistory("redo")}
+          >
+            Redo
+          </button>
+          <button
+            type="button"
+            className="btn sm"
+            onClick={runAutocomplete}
+            disabled={!playable || !nextFoundationMove(state)}
+            title="Move every eligible tableau card to the foundations"
+          >
+            {autoRunning ? "Autocompleting…" : "Autocomplete"}
+          </button>
+        </div>
         <NavLink to={`/results/${id}`}>View results and move history</NavLink>
-      </p>
-      <div aria-label="Game history controls">
-        <button
-          type="button"
-          disabled={busy || !gameInfo.canUndo}
-          onClick={() => changeHistory("undo")}
-        >
-          Undo
-        </button>{" "}
-        <button
-          type="button"
-          disabled={busy || !gameInfo.canRedo}
-          onClick={() => changeHistory("redo")}
-        >
-          Redo
-        </button>
       </div>
       {!gameInfo.active && (
-        <p role="status">
-          {gameInfo.won
-            ? "You won! All 52 cards are in the foundations."
-            : "This game has ended."}{" "}
-          <NavLink to="/start">Start a new game</NavLink>
-        </p>
-      )}
-      {blocked && !busy && !dismissedEnd && (
-        <section
-          role="alertdialog"
-          aria-labelledby="endgame-title"
-          aria-describedby="endgame-description"
-        >
-          <h2 id="endgame-title">No foundation moves available</h2>
-          <p id="endgame-description">
-            No tableau top or discard card reachable by drawing and recycling
-            can move to a foundation. Rearranging the tableau could still unlock
-            cards. Would you like to end this game?
-          </p>
-          <button type="button" onClick={endGame}>
-            End game
-          </button>{" "}
-          <button type="button" onClick={() => setDismissedEnd(true)}>
-            Keep playing
-          </button>
+        <section className="panel new-game" aria-label="Game over">
+          <div className="text">
+            <h2>{gameInfo.won ? "You won." : "This game has ended."}</h2>
+            <span className="muted">
+              {gameInfo.won
+                ? `All 52 cards are in the foundations, in ${gameInfo.moves} moves and ${clock(elapsed)}.`
+                : "Undo reopens it if you want to keep going."}
+            </span>
+          </div>
+          <NavLink to="/start" className="btn">
+            Start a new game
+          </NavLink>
+          <NavLink to={`/results/${id}`} className="btn secondary">
+            View results
+          </NavLink>
         </section>
       )}
-      {blocked && dismissedEnd && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => setDismissedEnd(false)}
-        >
-          Review end game
-        </button>
-      )}
-      <button
-        type="button"
-        onClick={runAutocomplete}
-        disabled={
-          busy ||
-          !gameInfo.canPlay ||
-          !gameInfo.active ||
-          !nextFoundationMove(state)
-        }
-      >
-        {autoRunning ? "Autocompleting…" : "Autocomplete"}
-      </button>
-      <p>Autocomplete moves all eligible tableau cards to the foundations.</p>
-      {notice && <p role="status">{notice}</p>}
-      <p role="status">
-        {busy
-          ? autoRunning
-            ? "Moving cards to foundations…"
-            : "Saving move…"
-          : gameInfo.active
-            ? "Select a card, then a destination. Click the stock to draw or recycle."
-            : "View Results to review your game."}
-      </p>
       {error && <p role="alert">{error}</p>}
-      <p className="mobile-table-hint">
-        Swipe horizontally on the table to see all piles.
-      </p>
-      <CardRow>
-        {[1, 2, 3, 4].map((i) => pile(`stack${i}`, 0))}
-        <CardRowGap />
-        {pile("draw", 0)}
-        {pile("discard", 0)}
-      </CardRow>
-      <CardRow>{[1, 2, 3, 4, 5, 6, 7].map((i) => pile(`pile${i}`))}</CardRow>
-    </GameBase>
+      <div className="felt" onClick={() => setSelection(null)}>
+        <div className="board">
+          <div className="board-row">
+            {[1, 2, 3, 4].map((i) => pile(`stack${i}`, false, "A"))}
+            <div className="spacer" />
+            {pile("draw", false, state.discard.length ? "↻" : "")}
+            {pile("discard")}
+          </div>
+          <div className="board-row">
+            {[1, 2, 3, 4, 5, 6, 7].map((i) => pile(`pile${i}`, true, "K"))}
+          </div>
+        </div>
+        {showBlocked && (
+          <div className="felt-overlay" onClick={(ev) => ev.stopPropagation()}>
+            <section
+              className="dialog"
+              role="alertdialog"
+              aria-labelledby="endgame-title"
+              aria-describedby="endgame-description"
+            >
+              <h2 id="endgame-title">No foundation moves available</h2>
+              <p id="endgame-description" className="muted">
+                No tableau top or discard card reachable by drawing and
+                recycling can move to a foundation. Rearranging the tableau
+                could still unlock cards. Would you like to end this game?
+              </p>
+              <div className="actions">
+                <button
+                  type="button"
+                  className="btn"
+                  ref={keepPlaying}
+                  onClick={() => setDismissedEnd(true)}
+                >
+                  Keep playing
+                </button>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={endGame}
+                >
+                  End game
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+      </div>
+      <div className="actions">
+        <p role="status" className="muted small" style={{ flex: 1 }}>
+          {status}
+        </p>
+        {blocked && dismissedEnd && (
+          <button
+            type="button"
+            className="btn secondary sm"
+            disabled={busy}
+            onClick={() => setDismissedEnd(false)}
+          >
+            Review end game
+          </button>
+        )}
+      </div>
+      {notice && (
+        <p role="status" className="small">
+          {notice}
+        </p>
+      )}
+    </>
   );
 };

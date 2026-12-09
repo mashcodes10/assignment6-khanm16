@@ -22,7 +22,9 @@ export const Logout = ({ logOut }) => {
       }
     };
     logout();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [logOut, navigate]);
   return <p role="status">{error || "Logging out…"}</p>;
 };

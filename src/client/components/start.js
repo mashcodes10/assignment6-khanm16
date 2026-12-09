@@ -2,135 +2,79 @@
 "use strict";
 
 import React, { useState } from "react";
-import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 
-import { ErrorMessage, FormButton } from "./shared.js";
-
-const gameNames = ["klondike"];
-
-const GameTypesBase = styled.div`
-  display: flex;
-  flex-direction: column;
-  margin-right: 1em;
-`;
-
-const GameTypes = ({ game, onChange }) => {
-  const games = gameNames.map((g, i) => (
-    <GameChoice key={i} game={g} selected={game === g} onChange={onChange} />
-  ));
-  return <GameTypesBase>{games}</GameTypesBase>;
-};
-
-const GameLabel = styled.label``;
-
-const GameTypeInput = styled.input``;
-
-const GameChoice = ({ game, selected, onChange }) => {
-  return (
-    <GameLabel>
-      <GameTypeInput
-        type="radio"
-        name="game"
-        value={game}
-        checked={selected}
-        onChange={onChange}
-      />
-      {game}
-    </GameLabel>
-  );
-};
-
-const StartBase = styled.div`
-  grid-area: main;
-  margin: 32px auto;
-  padding: 24px;
-  background: #fffdf8;
-  border: 1px solid #dce1d5;
-  border-radius: 16px;
-`;
-
-const StartForm = styled.form`
-  display: flex;
-  margin: 1em;
-`;
-
-const StartOptions = styled.div`
-  display: flex;
-  flex-flow: column;
-  & > div {
-    margin-bottom: 1em;
-  }
-  & > div > label {
-    margin-right: 0.5em;
-  }
-`;
-
-export const Start = () => {
-  let navigate = useNavigate();
-  let [state, setState] = useState({
-    game: "klondike",
-    draw: "Draw 1",
-    color: "Red",
-  });
-  let [error, setError] = useState("");
+// Draw-mode picker plus Start; used on the profile page and on /start.
+export const NewGame = ({ compact = false }) => {
+  const navigate = useNavigate();
+  const [draw, setDraw] = useState("Draw 1");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const onSubmit = async (ev) => {
     ev.preventDefault();
-    const response = await fetch("/v1/game", {
-      body: JSON.stringify({
-        game: state.game,
-        draw: state.draw,
-        color: state.color,
-      }),
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "content-type": "application/json",
-      },
-    });
-    const data = await response.json();
-    if (response.ok) {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/v1/game", {
+        body: JSON.stringify({ game: "klondike", draw }),
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to start game");
       navigate(`/game/${data.id}`);
-    } else {
-      setError(`Error: ${data.error}`);
+    } catch (err) {
+      setError(`Error: ${err.message}`);
+      setBusy(false);
     }
   };
 
-  const onChange = (ev) =>
-    setState({
-      ...state,
-      [ev.target.name]: ev.target.value,
-    });
-
   return (
-    <StartBase>
-      <ErrorMessage msg={error} />
-      <h2>Create a new game</h2>
-      <StartForm>
-        <GameTypes game={state.game} onChange={onChange} />
-        <StartOptions>
-          <div>
-            <label htmlFor="draw">Draw:</label>
-            <select
-              id="draw"
-              name="draw"
-              disabled={"hearts" === state.game}
-              onChange={onChange}
-            >
-              <option>Draw 1</option>
-              <option>Draw 3</option>
-            </select>
-          </div>
-        </StartOptions>
-      </StartForm>
-      <FormButton id="startBtn" onClick={onSubmit}>
-        Start
-      </FormButton>
-    </StartBase>
+    <form className="panel new-game" aria-label="New game" onSubmit={onSubmit}>
+      <div className="text">
+        <h2>New game</h2>
+        <span className="muted small">
+          Klondike · {compact ? "pick a draw mode" : "deal a fresh table"}
+        </span>
+      </div>
+      <div className="segmented" role="group" aria-label="Draw mode">
+        {["Draw 1", "Draw 3"].map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={draw === option}
+            onClick={() => setDraw(option)}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+      <button id="startBtn" type="submit" className="btn" disabled={busy}>
+        {busy ? "Dealing…" : "Start game"}
+      </button>
+      {error && (
+        <p role="alert" style={{ width: "100%" }}>
+          {error}
+        </p>
+      )}
+    </form>
   );
 };
 
-Start.propTypes = {};
+export const Start = () => (
+  <>
+    <div className="page-head">
+      <div>
+        <h1>New game</h1>
+        <span className="muted">
+          Draw 1 turns one card at a time; Draw 3 turns three.
+        </span>
+      </div>
+    </div>
+    <NewGame />
+  </>
+);
 
 export default Start;

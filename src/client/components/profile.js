@@ -1,111 +1,20 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { Fragment, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { NavLink, useParams } from "react-router-dom";
-import styled from "styled-components";
-import { GravHash } from "./header.js";
 import { GameList } from "./game-list.js";
-import {
-  ErrorMessage,
-  InfoBlock,
-  InfoData,
-  InfoLabels,
-  ShortP,
-} from "./shared.js";
+import { NewGame } from "./start.js";
+import { displayName, initials } from "./shell.js";
 
-const ProfileBlockBase = styled.div`
-  display: grid;
-  grid-template-columns: auto;
-  grid-template-rows: auto;
-  grid-template-areas: "pic" "profile";
-  padding: 1em;
-
-  @media (min-width: 500px) {
-    grid-template-columns: auto 1fr;
-    grid-template-areas: "pic profile";
-    padding: 2em;
-  }
-`;
-
-const ProfileImage = styled.img`
-  grid-area: pic;
-  max-width: 150px;
-  padding: 1em;
-  @media (min-width: 500px) {
-    padding: 0.5em;
-    max-width: 200px;
-  }
-`;
-
-const ProfileBlock = (props) => {
-  return (
-    <ProfileBlockBase>
-      <ProfileImage
-        src={GravHash(props.primary_email, 200)}
-        alt={`${props.username}'s avatar`}
-      />
-      <InfoBlock>
-        <InfoLabels>
-          <p>Username:</p>
-          <p>First Name:</p>
-          <p>Last Name:</p>
-          <p>City:</p>
-          <p>Email Address:</p>
-        </InfoLabels>
-        <InfoData>
-          <ShortP>{props.username}</ShortP>
-          <ShortP>{props.first_name}</ShortP>
-          <ShortP>{props.last_name}</ShortP>
-          <ShortP>{props.city}</ShortP>
-          <ShortP>{props.primary_email}</ShortP>
-        </InfoData>
-      </InfoBlock>
-    </ProfileBlockBase>
-  );
-};
-
-const EditLinkBase = styled.div`
-  grid-area: sb;
-  display: block;
-  padding: 1em 0.5em;
-  & > a {
-    cursor: pointer;
-  }
-  @media (min-width: 500px) {
-    display: inherit;
-  }
-`;
-
-const EditLink = ({ show }) => {
-  return show ? (
-    <EditLinkBase>
-      <NavLink to="/edit">Edit Profile</NavLink>
-    </EditLinkBase>
-  ) : null;
-};
-
-const ProfileBase = styled.div`
-  grid-area: main;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-`;
-
-export const Profile = (props) => {
+export const Profile = ({ currentUser }) => {
   const { username } = useParams();
-  let [state, setState] = useState({
-    username: "",
-    first_name: "",
-    last_name: "",
-    primary_email: "",
-    city: "",
-    games: [],
-    error: "",
-  });
+  const [state, setState] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
+    setError("");
     const load = async () => {
       try {
         const response = await fetch(
@@ -115,10 +24,9 @@ export const Profile = (props) => {
         const data = await response.json();
         if (!response.ok)
           throw new Error(data.error || "Unable to load profile");
-        if (!cancelled) setState({ ...data, error: "" });
+        if (!cancelled) setState(data);
       } catch (err) {
-        if (!cancelled)
-          setState((previous) => ({ ...previous, error: err.message }));
+        if (!cancelled) setError(err.message);
       }
     };
     load();
@@ -127,16 +35,57 @@ export const Profile = (props) => {
     };
   }, [username]);
 
-  // Is the logged-in user viewing their own profile
-  const isUser = state.username === props.currentUser;
+  if (error) return <p role="alert">{error}</p>;
+  if (!state) return <p role="status">Loading profile…</p>;
+
+  const isUser = state.username === currentUser;
+  const games = state.games || [];
+  const won = games.filter((game) => game.won).length;
+  const finished = games.filter((game) => !game.active).length;
+  const meta = [`@${state.username}`, state.city, isUser && state.primary_email]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <Fragment>
-      <EditLink show={isUser} />
-      <ProfileBase>
-        <ErrorMessage msg={state.error} hide={!state.error} />
-        <ProfileBlock {...state} />
-        <GameList toCreateGame={isUser} games={state.games} />
-      </ProfileBase>
-    </Fragment>
+    <>
+      <section className="profile-head" aria-label="Profile">
+        <span className="avatar lg" aria-hidden="true">
+          {initials(state)}
+        </span>
+        <div className="who">
+          <h1>{displayName(state)}</h1>
+          <span className="muted">
+            {meta}
+            {isUser && (
+              <>
+                {" · "}
+                <NavLink to="/edit">Edit profile</NavLink>
+              </>
+            )}
+          </span>
+        </div>
+        <div className="stats">
+          <div>
+            <b>{games.length}</b>
+            <span>Games</span>
+          </div>
+          <div>
+            <b>{won}</b>
+            <span>Won</span>
+          </div>
+          <div>
+            <b>{finished ? `${Math.round((won / finished) * 100)}%` : "—"}</b>
+            <span>Win rate</span>
+          </div>
+        </div>
+      </section>
+      {isUser && <NewGame compact />}
+      <section className="stack" aria-labelledby="games-title">
+        <h2 id="games-title">
+          {isUser ? "Your games" : "Games"} ({games.length})
+        </h2>
+        <GameList games={games} />
+      </section>
+    </>
   );
 };

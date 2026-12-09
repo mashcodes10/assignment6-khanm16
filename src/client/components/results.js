@@ -1,79 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { NavLink, useParams } from "react-router-dom";
-import styled from "styled-components";
 import { MoveReplay } from "./move-replay.js";
-
-const ResultsBase = styled.section`
-  grid-area: main;
-  min-width: 0;
-  padding: 1.5rem;
-  h1 {
-    margin-bottom: 0.5rem;
-  }
-  a {
-    color: #165e50;
-  }
-`;
-const Actions = styled.nav`
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  flex-wrap: wrap;
-  margin: 1rem 0;
-`;
-const Summary = styled.dl`
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.5rem 1rem;
-  dt {
-    font-weight: bold;
-  }
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-`;
-const TableScroll = styled.div`
-  overflow-x: auto;
-  margin: 1rem 0;
-`;
-const MovesTable = styled.table`
-  border-collapse: collapse;
-  width: 100%;
-  min-width: 580px;
-  text-align: left;
-  caption {
-    text-align: left;
-    padding: 0.75rem 0;
-    font-weight: bold;
-  }
-  th,
-  td {
-    padding: 0.75rem;
-    border-bottom: 1px solid #ddd;
-    vertical-align: top;
-  }
-  thead {
-    background: #f1f5f4;
-  }
-  tbody tr:nth-child(even) {
-    background: #fafafa;
-  }
-  small {
-    display: block;
-    margin-top: 0.3rem;
-  }
-  tbody tr {
-    cursor: pointer;
-  }
-  tbody tr[data-selected="true"] {
-    background: #dceee5;
-  }
-  button {
-    text-decoration: underline;
-    font-weight: bold;
-  }
-`;
+import { pileLabel } from "./pile.js";
 
 const duration = (milliseconds) => {
   if (milliseconds === null || !Number.isFinite(milliseconds)) return "—";
@@ -90,16 +18,9 @@ const timestamp = (date) => {
 };
 const dateLabel = (date) =>
   timestamp(date) === null ? "Unknown" : new Date(date).toLocaleString();
-const pileLabel = (name = "") => {
-  if (name === "draw") return "Stock";
-  if (name === "discard") return "Waste";
-  if (/^pile[1-7]$/.test(name)) return `Tableau ${name.slice(4)}`;
-  if (/^stack[1-4]$/.test(name)) return `Foundation ${name.slice(5)}`;
-  return name || "Unknown pile";
-};
 const moveLabel = (move) => {
   if (move.src === "draw" && move.dst === "discard")
-    return `Draw ${move.cards?.length || 0} card(s)`;
+    return `Draw ${move.cards?.length || 0} card${move.cards?.length === 1 ? "" : "s"}`;
   if (move.src === "discard" && move.dst === "draw")
     return "Recycle waste into stock";
   return `${pileLabel(move.src)} → ${pileLabel(move.dst)}`;
@@ -166,144 +87,171 @@ export const Results = ({ user }) => {
     started !== null && finished !== null
       ? Math.max(0, finished - started)
       : null;
+  const isOwner = game && game.owner === user?.username;
 
   return (
-    <ResultsBase aria-busy={loading}>
-      <h1>Game results</h1>
-      <Actions aria-label="Results navigation">
-        <NavLink to={user?.username ? `/profile/${user.username}` : "/"}>
-          Back to {user?.username ? "your profile" : "home"}
-        </NavLink>
-        {game &&
-          game.owner === user?.username &&
-          (game.active || game.canUndo || game.canRedo) && (
-            <NavLink to={`/game/${id}`}>
-              {game.active ? "Resume game" : "Open board to undo"}
-            </NavLink>
-          )}
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => setVersion((value) => value + 1)}
-        >
-          Refresh results
-        </button>
-      </Actions>
-      {loading && <p role="status">Loading results…</p>}
-      {error && <p role="alert">{error}</p>}
-      {game && (
-        <>
-          <Summary>
-            <dt>Player</dt>
-            <dd>
+    <section className="stack" aria-busy={loading} style={{ gap: 24 }}>
+      <div className="page-head">
+        <div>
+          <h1>Game results</h1>
+          {game && (
+            <span className="muted small">
               {game.owner ? (
                 <NavLink to={`/profile/${game.owner}`}>{game.owner}</NavLink>
               ) : (
                 "Deleted player"
-              )}
-            </dd>
-            <dt>Game</dt>
-            <dd>{game.game === "klondike" ? "Klondike" : game.game}</dd>
-            <dt>Status</dt>
-            <dd>{game.won ? "Won" : game.active ? "In progress" : "Ended"}</dd>
-            <dt>Started</dt>
-            <dd>{dateLabel(game.start)}</dd>
-            {!game.active && (
-              <>
-                <dt>Ended</dt>
-                <dd>{dateLabel(finished)}</dd>
-              </>
-            )}
-            <dt>Duration</dt>
-            <dd>{duration(elapsed)}</dd>
-            <dt>Recorded moves</dt>
-            <dd>{game.moves.length}</dd>
-            <dt>Score</dt>
-            <dd>{game.score ?? 0}</dd>
-            <dt>Cards remaining</dt>
-            <dd>{game.cards_remaining ?? "—"}</dd>
-            <dt>Draw mode</dt>
-            <dd>Draw {game.drawCount || 1}</dd>
-          </Summary>
-          <p>Click a move to view the board after it.</p>
-          <button type="button" onClick={() => setSelectedMove(0)}>
-            View initial deal
+              )}{" "}
+              · {game.game === "klondike" ? "Klondike" : game.game} · Started{" "}
+              {dateLabel(game.start)}
+              {!game.active && <> · Ended {dateLabel(finished)}</>}
+            </span>
+          )}
+        </div>
+        <nav className="actions" aria-label="Results navigation">
+          <NavLink to={user?.username ? `/profile/${user.username}` : "/"}>
+            Back to {user?.username ? "your profile" : "home"}
+          </NavLink>
+          {isOwner && (game.active || game.canUndo || game.canRedo) && (
+            <NavLink to={`/game/${id}`} className="btn sm">
+              {game.active ? "Resume game" : "Open board to undo"}
+            </NavLink>
+          )}
+          <button
+            type="button"
+            className="btn secondary sm"
+            disabled={loading}
+            onClick={() => setVersion((value) => value + 1)}
+          >
+            Refresh results
           </button>
-          {selectedMove !== null && (
-            <MoveReplay
-              gameId={id}
-              move={selectedMove}
-              totalMoves={game.moves.length}
-              onSelect={setSelectedMove}
-            />
-          )}
-          {game.moves.length === 0 ? (
-            <p>No moves yet. Moves will appear here after you play.</p>
-          ) : (
-            <TableScroll role="region" aria-label="Move history" tabIndex={0}>
-              <MovesTable>
-                <caption>Every saved move, in chronological order</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Move</th>
-                    <th scope="col">Player</th>
-                    <th scope="col">Details</th>
-                    <th scope="col">After start</th>
-                    <th scope="col">Time since previous move</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {game.moves.map((move, index) => (
-                    <tr
-                      key={move._id || index}
-                      data-selected={selectedMove === index + 1}
-                      onClick={(event) => {
-                        if (!event.target.closest("a, button"))
-                          setSelectedMove(index + 1);
-                      }}
-                    >
-                      <th scope="row">
-                        <button
-                          type="button"
-                          aria-label={`Show board after move ${index + 1}`}
-                          aria-pressed={selectedMove === index + 1}
-                          onClick={() => setSelectedMove(index + 1)}
+        </nav>
+      </div>
+      {loading && <p role="status">Loading results…</p>}
+      {error && <p role="alert">{error}</p>}
+      {game && (
+        <>
+          <dl className="tiles" style={{ margin: 0 }}>
+            {[
+              [
+                "Status",
+                game.won ? "Won" : game.active ? "In progress" : "Ended",
+              ],
+              ["Duration", duration(elapsed)],
+              ["Moves", game.moves.length],
+              ["Mode", `Draw ${game.drawCount || 1}`],
+              ["On foundations", `${52 - (game.cards_remaining ?? 52)} / 52`],
+            ].map(([label, value]) => (
+              <div className="tile" key={label}>
+                <dt>
+                  <span>{label}</span>
+                </dt>
+                <dd style={{ margin: 0 }}>
+                  <b>{value}</b>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="results-grid">
+            <section
+              className="panel"
+              aria-label="Move history"
+              style={{ padding: 8 }}
+            >
+              {game.moves.length === 0 ? (
+                <p style={{ padding: 16 }}>
+                  No moves yet. Moves will appear here after you play.
+                </p>
+              ) : (
+                <div
+                  className="table-wrap"
+                  role="region"
+                  aria-label="Moves"
+                  tabIndex={0}
+                >
+                  <table>
+                    <caption className="visually-hidden">
+                      Every saved move, in chronological order
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Move</th>
+                        <th scope="col">Player</th>
+                        <th scope="col">Details</th>
+                        <th scope="col">After start</th>
+                        <th scope="col">Since previous</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {game.moves.map((move, index) => (
+                        <tr
+                          key={move._id || index}
+                          data-selected={selectedMove === index + 1}
                         >
-                          {move.number || index + 1}
-                        </button>
-                      </th>
-                      <td>
-                        {move.player ? (
-                          <NavLink to={`/profile/${move.player}`}>
-                            {move.player}
-                          </NavLink>
-                        ) : (
-                          "Deleted player"
-                        )}
-                      </td>
-                      <td>
-                        {moveLabel(move)}
-                        <small>
-                          {pileLabel(move.src)} → {pileLabel(move.dst)}
-                        </small>
-                        <small>
-                          {(move.cards || [])
-                            .map((card) => `${card.value} of ${card.suit}`)
-                            .join(", ") || "No card details recorded"}
-                        </small>
-                        <small>{dateLabel(move.date)}</small>
-                      </td>
-                      <td>{duration(move.elapsed_ms)}</td>
-                      <td>{duration(move.duration_ms)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </MovesTable>
-            </TableScroll>
-          )}
+                          <td>
+                            <button
+                              type="button"
+                              className="move-num"
+                              aria-label={`Show board after move ${index + 1}`}
+                              aria-pressed={selectedMove === index + 1}
+                              onClick={() => setSelectedMove(index + 1)}
+                            >
+                              {move.number || index + 1}
+                            </button>
+                          </td>
+                          <td>
+                            {move.player ? (
+                              <NavLink to={`/profile/${move.player}`}>
+                                {move.player}
+                              </NavLink>
+                            ) : (
+                              "Deleted player"
+                            )}
+                          </td>
+                          <td>
+                            {moveLabel(move)}
+                            <small>
+                              {(move.cards || [])
+                                .map((card) => `${card.value} of ${card.suit}`)
+                                .join(", ") || "No card details recorded"}
+                            </small>
+                            <small>{dateLabel(move.date)}</small>
+                          </td>
+                          <td>{duration(move.elapsed_ms)}</td>
+                          <td>{duration(move.duration_ms)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+            {selectedMove !== null ? (
+              <MoveReplay
+                gameId={id}
+                move={selectedMove}
+                totalMoves={game.moves.length}
+                onSelect={setSelectedMove}
+              />
+            ) : (
+              <section className="panel replay" aria-label="Move replay">
+                <h2>Replay</h2>
+                <p className="muted">
+                  Choose a move number to see the board after it, or start from
+                  the deal.
+                </p>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => setSelectedMove(0)}
+                >
+                  View initial deal
+                </button>
+              </section>
+            )}
+          </div>
         </>
       )}
-    </ResultsBase>
+    </section>
   );
 };
 

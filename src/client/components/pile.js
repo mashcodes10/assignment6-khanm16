@@ -1,129 +1,164 @@
 import React from "react";
-import styled from "styled-components";
 
-const CardImg = styled.img`
-  position: absolute;
-  height: auto;
-  width: 100%;
-  border-radius: 5px;
-  filter: drop-shadow(0 2px 2px #00000018);
-  &[aria-pressed="true"] {
-    outline: 4px solid #ffd700;
-    filter: brightness(1.12);
-  }
-`;
+const SUITS = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
+const RANKS = { ace: "A", jack: "J", queen: "Q", king: "K" };
 
+export const cardName = (card) => `${card.value} of ${card.suit}`;
+
+const pileNames = {
+  draw: "Stock",
+  discard: "Waste",
+};
+export const pileLabel = (name = "") =>
+  pileNames[name] ||
+  (/^pile[1-7]$/.test(name)
+    ? `Tableau ${name.slice(4)}`
+    : /^stack[1-4]$/.test(name)
+      ? `Foundation ${name.slice(5)}`
+      : name || "Unknown pile");
+
+// A card drawn with CSS. `offset` is how it overlaps the card above it:
+// "down" after a face-down card, "up" after a face-up card.
 export const Card = ({
   card,
-  top,
-  left,
+  offset,
   selected,
+  interactive = false,
+  disabled = false,
+  label,
+  focusable = false,
   onClick,
   onDragStart,
   onDragEnd,
-  disabled,
-  readOnly = false,
-}) => (
-  <CardImg
-    src={
-      card.up
-        ? `/images/${card.value}_of_${card.suit}.png`
-        : "/images/face_down.jpg"
-    }
-    alt={card.up ? `${card.value} of ${card.suit}` : "Face-down card"}
-    style={{ left: `${left}%`, top: `${top}px` }}
-    role={readOnly ? undefined : "button"}
-    tabIndex={readOnly ? undefined : disabled ? -1 : 0}
-    aria-pressed={selected}
-    aria-disabled={readOnly ? undefined : Boolean(disabled)}
-    draggable={!readOnly && !disabled && card.up}
-    onClick={readOnly || disabled ? undefined : onClick}
-    onKeyDown={
-      readOnly || disabled
-        ? undefined
-        : (ev) => {
-            if (ev.key === "Enter" || ev.key === " ") {
-              ev.preventDefault();
-              onClick(ev);
+}) => {
+  const classes = [
+    "card",
+    card.up
+      ? ["hearts", "diamonds"].includes(card.suit)
+        ? "red"
+        : ""
+      : "down",
+    offset === "down" ? "ad" : offset === "up" ? "au" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const name = label || (card.up ? cardName(card) : "Face-down card");
+  const active = interactive && !disabled;
+  const keyboard = active && (card.up || focusable);
+  return (
+    <div
+      className={classes}
+      role={interactive ? "button" : "img"}
+      aria-label={name}
+      aria-pressed={interactive && card.up ? Boolean(selected) : undefined}
+      aria-disabled={interactive ? disabled : undefined}
+      tabIndex={keyboard ? 0 : undefined}
+      draggable={active && card.up ? true : undefined}
+      onClick={active ? onClick : undefined}
+      onKeyDown={
+        keyboard
+          ? (ev) => {
+              if (ev.key === "Enter" || ev.key === " ") {
+                ev.preventDefault();
+                onClick(ev);
+              }
             }
-          }
-    }
-    onDragStart={readOnly ? undefined : onDragStart}
-    onDragEnd={readOnly ? undefined : onDragEnd}
-  />
-);
+          : undefined
+      }
+      onDragStart={active ? onDragStart : undefined}
+      onDragEnd={active ? onDragEnd : undefined}
+    >
+      {card.up ? (
+        <>
+          <span className="rk" aria-hidden="true">
+            {RANKS[card.value] || card.value}
+            <i>{SUITS[card.suit]}</i>
+          </span>
+          <span className="big" aria-hidden="true">
+            {SUITS[card.suit]}
+          </span>
+        </>
+      ) : null}
+    </div>
+  );
+};
 
-const PileBase = styled.div`
-  margin: 5px;
-  position: relative;
-  display: inline-block;
-  border: 1px dashed #ffffff65;
-  background: #0a302b28;
-  border-radius: 8px;
-  width: 12%;
-`;
-
+// Tableau piles fan every card; foundations, stock and waste show the top card.
 export const Pile = ({
   name,
   cards = [],
-  spacing = 8,
-  horizontal = false,
+  fan = false,
+  emptyMark = "",
   selection,
   disabled,
   onClick,
   onDragStart,
   onDrop,
   onDragEnd,
-}) => (
-  <PileBase
-    aria-label={name}
-    onClick={(ev) => {
-      ev.stopPropagation();
-      if (!disabled) onClick(-1);
-    }}
-    onDragOver={(ev) => {
-      ev.preventDefault();
-      ev.dataTransfer.dropEffect = disabled ? "none" : "move";
-    }}
-    onDrop={(ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      if (!disabled) onDrop();
-    }}
-  >
+}) => {
+  const label = pileLabel(name);
+  const shown = fan
+    ? cards.map((card, index) => ({ card, index }))
+    : cards.length
+      ? [{ card: cards[cards.length - 1], index: cards.length - 1 }]
+      : [];
+  return (
     <div
-      role="button"
-      aria-disabled={Boolean(disabled)}
-      aria-label={`${name}${cards.length ? "" : " (empty)"}`}
-      tabIndex={disabled ? -1 : 0}
-      onKeyDown={(ev) => {
-        if (ev.key === "Enter" || ev.key === " ") {
-          ev.preventDefault();
-          ev.stopPropagation();
-          if (!disabled) onClick(-1);
-        }
+      className={`pile${disabled ? " disabled" : ""}`}
+      data-pile={name}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        if (!disabled) onClick(-1);
       }}
-      style={{
-        boxSizing: "content-box",
-        paddingTop: "140%",
-        height: horizontal ? 0 : Math.max(0, cards.length - 1) * spacing * 3,
+      onDragOver={(ev) => {
+        ev.preventDefault();
+        ev.dataTransfer.dropEffect = disabled ? "none" : "move";
       }}
-    />
-    {cards.map((card, i) => (
-      <Card
-        key={card.up ? `${card.suit}:${card.value}` : `hidden:${i}`}
-        card={card}
-        top={horizontal ? 0 : i * spacing * 3}
-        left={horizontal ? i * spacing : 0}
-        selected={selection?.src === name && i >= selection.index}
-        disabled={disabled}
-        onClick={(ev) => {
-          ev.stopPropagation();
-          onClick(i);
-        }}
-        onDragStart={(ev) => onDragStart(ev, i)}
-        onDragEnd={onDragEnd}
-      />
-    ))}
-  </PileBase>
-);
+      onDrop={(ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!disabled) onDrop();
+      }}
+    >
+      {shown.length ? (
+        shown.map(({ card, index }, i) => (
+          <Card
+            key={card.up ? `${card.suit}:${card.value}` : `hidden:${index}`}
+            card={card}
+            offset={i === 0 ? undefined : shown[i - 1].card.up ? "up" : "down"}
+            interactive
+            focusable={name === "draw"}
+            disabled={disabled}
+            label={
+              name === "draw"
+                ? `Stock, ${cards.length} card${cards.length === 1 ? "" : "s"}. Draw`
+                : card.up
+                  ? `${cardName(card)}, ${label}`
+                  : undefined
+            }
+            selected={selection?.src === name && index >= selection.index}
+            onClick={(ev) => {
+              ev.stopPropagation();
+              onClick(index);
+            }}
+            onDragStart={(ev) => onDragStart(ev, index)}
+            onDragEnd={onDragEnd}
+          />
+        ))
+      ) : (
+        <button
+          type="button"
+          className="slot"
+          aria-label={`${label}, empty${name === "draw" ? ". Recycle the waste" : ""}`}
+          disabled={disabled}
+          onClick={(ev) => {
+            ev.stopPropagation();
+            if (!disabled) onClick(-1);
+          }}
+        >
+          <span aria-hidden="true">{emptyMark}</span>
+        </button>
+      )}
+    </div>
+  );
+};
