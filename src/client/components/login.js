@@ -19,23 +19,27 @@ export const Login = (props) => {
 
   const onSubmit = async (ev) => {
     ev.preventDefault();
-    let res = await fetch("/v1/session", {
-      body: JSON.stringify({
-        username,
-        password,
-      }),
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "content-type": "application/json",
-      },
-    });
-    const data = await res.json();
-    if (res.ok) {
-      props.logIn(data.username);
-      navigate(`/profile/${data.username}`);
-    } else {
-      setError(`Error: ${data.error}`);
+    try {
+      let res = await fetch("/v1/session", {
+        body: JSON.stringify({
+          username,
+          password,
+        }),
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "content-type": "application/json",
+        },
+      });
+      const data = await res.json();
+      if (res.ok) {
+        await props.logIn(data.username);
+        navigate(`/profile/${data.username}`);
+      } else {
+        setError(`Error: ${data.error}`);
+      }
+    } catch (err) {
+      setError(err.message || "Unable to log in. Please try again.");
     }
   };
 
@@ -46,7 +50,7 @@ export const Login = (props) => {
   return (
     <div style={{ gridArea: "main" }}>
       <ErrorMessage msg={error} />
-      <FormBase>
+      <FormBase onSubmit={onSubmit}>
         <FormLabel htmlFor="username">Username:</FormLabel>
         <FormInput
           id="username"
@@ -67,7 +71,7 @@ export const Login = (props) => {
           onChange={(ev) => setPass(ev.target.value)}
         />
         <div />
-        <FormButton id="submitBtn" onClick={onSubmit}>
+        <FormButton id="submitBtn" type="submit">
           Login
         </FormButton>
       </FormBase>

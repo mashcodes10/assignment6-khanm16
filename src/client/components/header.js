@@ -60,12 +60,16 @@ const HeaderRightBase = styled.div`
   }
 `;
 
-const HeaderRight = ({ user, email }) => {
+const HeaderRight = ({ user, email, displayName, city }) => {
   const isLoggedIn = user !== "";
   return (
     <HeaderRightBase $vertical={isLoggedIn}>
       {isLoggedIn ? (
         <Fragment>
+          <NavLink to={`/profile/${user}`} aria-label="Your profile">
+            {displayName || user}
+            {city ? ` · ${city}` : ""}
+          </NavLink>
           <NavLink to="/logout">Log Out</NavLink>
           <NavLink to={`/profile/${user}`}>
             <img alt="go to profile" src={GravHash(email, 40)} />
@@ -91,9 +95,19 @@ const HeaderBase = styled.div`
   background: #000;
 `;
 
-export const Header = ({ user = "", email = "" }) => (
+export const Header = ({
+  user = "",
+  email = "",
+  displayName = "",
+  city = "",
+}) => (
   <HeaderBase>
     <HeaderLeft user={user} />
-    <HeaderRight user={user} email={email} />
+    <HeaderRight
+      user={user}
+      email={email}
+      displayName={displayName}
+      city={city}
+    />
   </HeaderBase>
 );

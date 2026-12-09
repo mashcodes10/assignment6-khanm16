@@ -17,9 +17,21 @@ const newUserSchema = Joi.object({
 });
 
 const userUpdateSchema = Joi.object({
-  first_name: Joi.string().allow(""),
-  last_name: Joi.string().allow(""),
-  city: Joi.string().allow(""),
+  first_name: Joi.string()
+    .trim()
+    .max(100)
+    .pattern(/^[^<>]*$/)
+    .allow(""),
+  last_name: Joi.string()
+    .trim()
+    .max(100)
+    .pattern(/^[^<>]*$/)
+    .allow(""),
+  city: Joi.string()
+    .trim()
+    .max(100)
+    .pattern(/^[^<>]*$/)
+    .allow(""),
 });
 
 export default (app) => {
@@ -99,6 +111,7 @@ export default (app) => {
    * @return {200, {username, primary_email, first_name, last_name, city, games[...]}}
    */
   app.get("/v1/user/:username", async (req, res) => {
+    res.set("Cache-Control", "no-store");
     let user = await User.findOne({
       username: req.params.username.toLowerCase(),
     })
@@ -144,17 +157,19 @@ export default (app) => {
 
       const query = { username: req.session.user.username };
       try {
-        req.session.user = await User.findOneAndUpdate(
+        const user = await User.findOneAndUpdate(
           query,
           { $set: data },
-          { returnDocument: "after" },
+          { returnDocument: "after", runValidators: true },
         );
+        if (!user) return res.status(404).send({ error: "user not found" });
+        req.session.user = user;
         res.status(204).end();
       } catch (err) {
-        console.log(
-          `User.update logged-in user not found: ${req.session.user.id}`,
-        );
-        res.status(500).end();
+        console.error("User.update failed:", err.message);
+        res
+          .status(500)
+          .send({ error: "Unable to save profile. Please try again." });
       }
     } catch (err) {
       const message = err.details[0].message;

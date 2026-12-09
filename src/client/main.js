@@ -1,7 +1,7 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
 import styled from "styled-components";
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router";
@@ -13,6 +13,7 @@ import { Login } from "./components/login.js";
 import { Logout } from "./components/logout.js";
 import { Register } from "./components/register.js";
 import { Profile } from "./components/profile.js";
+import { EditProfile } from "./components/edit-profile.js";
 import { Start } from "./components/start.js";
 import { Results } from "./components/results.js";
 import { Game } from "./components/game.js";
@@ -89,25 +90,36 @@ const MyApp = () => {
   };
 
   // Helper to manage what happens when the user logs in
-  const logIn = async (username) => {
-    const response = await fetch(`/v1/user/${username}`);
+  const logIn = useCallback(async (username) => {
+    const response = await fetch(`/v1/user/${encodeURIComponent(username)}`, {
+      cache: "no-store",
+    });
     const user = await response.json();
+    if (!response.ok) throw new Error(user.error || "Unable to load profile");
     localStorage.setItem("user", JSON.stringify(user));
     setState(user);
-  };
+    return user;
+  }, []);
 
   // Helper for when a user logs out
-  const logOut = () => {
+  const logOut = useCallback(() => {
     // Wipe localStorage
     localStorage.removeItem("user");
     // Reset user state
     setState(defaultUser);
-  };
+  }, []);
 
   return (
     <BrowserRouter>
       <GridBase>
-        <Header user={state.username} email={state.primary_email} />
+        <Header
+          user={state.username}
+          email={state.primary_email}
+          displayName={[state.first_name, state.last_name]
+            .filter(Boolean)
+            .join(" ")}
+          city={state.city}
+        />
         <Routes>
           <Route index element={<Landing />} />
           <Route path="/login" element={<Login logIn={logIn} />} />
@@ -121,6 +133,14 @@ const MyApp = () => {
           <Route
             path="/profile/:username"
             element={<Profile currentUser={state.username} />}
+          />
+          <Route
+            path="/edit"
+            element={
+              <ReqUser user={state}>
+                <EditProfile username={state.username} onSaved={logIn} />
+              </ReqUser>
+            }
           />
           <Route
             path="/start"

@@ -46,7 +46,7 @@ certbot.timer renews it and a deployment hook reloads Nginx after renewal.
 
 ## Verification
 
-Production build and all seven unit tests pass. Webpack reports three bundle-size
+Production build and all eight unit tests pass. Webpack reports three bundle-size
 performance warnings; these are build-time warnings, not browser console errors.
 Public HTTPS tests passed: health endpoint, registration, login, Secure/HttpOnly/
 SameSite cookies, Draw 3, saved move history, reload persistence, invalid move
@@ -55,3 +55,8 @@ The live landing page was checked in Chrome. MongoDB and Redis are healthy;
 only the application port is bound to the host loopback interface. An initial
 compressed database backup was created successfully. Automatic app restart and
 certificate renewal are configured. A disruptive restart test was not performed.
+
+Profile editing was verified in the live browser: saving updates the public
+profile and header immediately, reload preserves edits, Cancel discards edits,
+and logged-out visitors see the saved name and city without an edit link.
+Profile updates require authentication and reject markup and overlong text.

@@ -7,6 +7,7 @@ A web-based Klondike Solitaire app built with React, Express, and MongoDB for CS
 ## Features
 
 - Account registration, login, and logout.
+- Editable names and cities, with immediate profile and header updates.
 - User profiles with a list of saved games.
 - Klondike with Draw 1 and Draw 3.
 - Two-click card moves and drag-and-drop sequences.

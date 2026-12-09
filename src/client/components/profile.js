@@ -41,7 +41,10 @@ const ProfileImage = styled.img`
 const ProfileBlock = (props) => {
   return (
     <ProfileBlockBase>
-      <ProfileImage src={GravHash(props.primary_email, 200)} />
+      <ProfileImage
+        src={GravHash(props.primary_email, 200)}
+        alt={`${props.username}'s avatar`}
+      />
       <InfoBlock>
         <InfoLabels>
           <p>Username:</p>
@@ -64,9 +67,10 @@ const ProfileBlock = (props) => {
 
 const EditLinkBase = styled.div`
   grid-area: sb;
-  display: none;
+  display: block;
+  padding: 1em 0.5em;
   & > a {
-    cursor: not-allowed;
+    cursor: pointer;
   }
   @media (min-width: 500px) {
     display: inherit;
@@ -100,17 +104,27 @@ export const Profile = (props) => {
     error: "",
   });
 
-  const fetchUser = (username) => {
-    fetch(`/v1/user/${username}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setState(data);
-      })
-      .catch((err) => console.log(err));
-  };
-
   useEffect(() => {
-    fetchUser(username);
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const response = await fetch(
+          `/v1/user/${encodeURIComponent(username)}`,
+          { cache: "no-store" },
+        );
+        const data = await response.json();
+        if (!response.ok)
+          throw new Error(data.error || "Unable to load profile");
+        if (!cancelled) setState({ ...data, error: "" });
+      } catch (err) {
+        if (!cancelled)
+          setState((previous) => ({ ...previous, error: err.message }));
+      }
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
   }, [username]);
 
   // Is the logged-in user viewing their own profile
@@ -119,7 +133,7 @@ export const Profile = (props) => {
     <Fragment>
       <EditLink show={isUser} />
       <ProfileBase>
-        <ErrorMessage msg={state.error} hide={true} />
+        <ErrorMessage msg={state.error} hide={!state.error} />
         <ProfileBlock {...state} />
         <GameList toCreateGame={isUser} games={state.games} />
       </ProfileBase>
