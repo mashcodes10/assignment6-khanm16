@@ -5,6 +5,7 @@ import Game from "../../src/server/models/game.js";
 import "../../src/server/models/user.js";
 import routes from "../../src/server/api/v1/game.js";
 import { initialState } from "../../src/server/solitare.js";
+import { publicBoard } from "../../src/server/public-board.js";
 
 const owner = "507f1f77bcf86cd799439011";
 const id = "507f191e810c19729de860ea";
@@ -82,9 +83,56 @@ test("move API enforces ownership, validates moves, and atomically saves state a
   assert.equal(saves, 0);
   const response = await put();
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).state.discard.length, 1);
+  const body = await response.json();
+  assert.equal(body.state.discard.length, 1);
+  assert.deepEqual(body.state.discard[0], { ...valid.cards[0], up: true });
+  assert.ok(body.state.draw.every((card) => !card.suit && !card.value));
+  // A draw may omit its cards: the server takes them from the hidden stock.
+  const pushed = [];
+  Game.findOneAndUpdate.mock.mockImplementation(async (query, update) => {
+    pushed.push(update.$push.history.cards);
+    return { state: update.$set.state, moves: 1 };
+  });
+  const { cards, ...hiddenDraw } = valid;
+  assert.equal((await put(owner, hiddenDraw)).status, 200);
+  assert.deepEqual(
+    pushed[0].map(({ suit, value }) => ({ suit, value })),
+    cards,
+  );
+  assert.equal((await put(owner, { src: "pile1", dst: "stack1" })).status, 400);
+  Game.findOneAndUpdate.mock.mockImplementation(async (query, update) =>
+    conflict ? null : { state: update.$set.state, moves: 1 },
+  );
   conflict = true;
   assert.equal((await put()).status, 409);
   databaseError = true;
   assert.equal((await put()).status, 500);
+});
+
+test("game and profile responses never reveal face-down cards", async (t) => {
+  const state = initialState();
+  const game = new Game({ _id: id, owner, game: "klondike", state });
+  t.mock.method(Game, "findById", async () => game);
+  const app = express();
+  app.use((req, res, next) => {
+    req.session = {};
+    next();
+  });
+  routes(app);
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const data = await (
+    await fetch(`http://127.0.0.1:${server.address().port}/v1/game/${id}`)
+  ).json();
+  const expected = publicBoard(game.state);
+  assert.deepEqual(data.state, expected);
+  for (const [name, cards] of Object.entries(expected))
+    assert.deepEqual(data[name], cards);
+  const hidden = Object.values(data.state)
+    .flat()
+    .filter((card) => !card.up);
+  assert.equal(hidden.length, 24 + 21);
+  assert.ok(hidden.every((card) => Object.keys(card).join() === "up"));
+  assert.equal(data.cards_remaining, 52);
 });

@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { initialState, validateMove } from "../../src/server/solitare.js";
+import {
+  filterGameForProfile,
+  initialState,
+  validateMove,
+} from "../../src/server/solitare.js";
 const empty = () =>
   Object.fromEntries(
     [
@@ -116,4 +120,15 @@ test("draw three, partial draw, and recycle preserve order and visibility", asyn
   await assert.rejects(
     validateMove(s, move("draw", "discard", [s.draw.at(-1)]), 3),
   );
+});
+
+test("profile game summaries omit the board so hidden cards stay private", () => {
+  const summary = filterGameForProfile({
+    _id: "id",
+    active: true,
+    state: initialState(),
+    moves: 0,
+  });
+  assert.equal("state" in summary, false);
+  assert.equal(summary.id, "id");
 });

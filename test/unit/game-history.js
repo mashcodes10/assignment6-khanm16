@@ -8,6 +8,7 @@ import routes from "../../src/server/api/v1/game.js";
 import { historyChange, gameVersion } from "../../src/server/game-history.js";
 import { initialState, validateMove } from "../../src/server/solitare.js";
 import { prepareMoveHistory } from "../../src/server/results.js";
+import { publicBoard } from "../../src/server/public-board.js";
 
 const normalize = (state) => JSON.parse(JSON.stringify(state));
 const copy = (state) =>
@@ -194,7 +195,7 @@ test("history endpoints enforce ownership, persist redo, migrate legacy history,
   let response = await post("undo");
   assert.equal(response.status, 200);
   let data = await response.json();
-  assert.deepEqual(data.state, initial);
+  assert.deepEqual(data.state, publicBoard(initial));
   assert.equal(data.canUndo, false);
   assert.equal(data.canRedo, true);
   assert.equal(game.historyMigrated, true);
@@ -204,7 +205,7 @@ test("history endpoints enforce ownership, persist redo, migrate legacy history,
   response = await post("redo");
   assert.equal(response.status, 200);
   data = await response.json();
-  assert.deepEqual(data.state, state);
+  assert.deepEqual(data.state, publicBoard(state));
   assert.equal(data.canUndo, true);
   assert.equal(data.canRedo, false);
   conflict = true;

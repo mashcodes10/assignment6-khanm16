@@ -111,7 +111,7 @@ export const Pile = ({
     />
     {cards.map((card, i) => (
       <Card
-        key={`${card.suit}:${card.value}`}
+        key={card.up ? `${card.suit}:${card.value}` : `hidden:${i}`}
         card={card}
         top={horizontal ? 0 : i * spacing * 3}
         left={horizontal ? i * spacing : 0}

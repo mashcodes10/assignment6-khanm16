@@ -16,6 +16,7 @@ import {
 } from "../../solitare.js";
 import { prepareMoveHistory } from "../../results.js";
 import { replayGame } from "../../replay.js";
+import { publicBoard } from "../../public-board.js";
 import mongoose from "mongoose";
 
 // Schema for new game validation
@@ -69,7 +70,6 @@ export default (app) => {
         default:
           newGame.drawCount = 1;
       }
-      console.log(newGame);
       // Generate a new initial game state
       newGame.state = initialState();
       newGame.initialState = newGame.state;
@@ -109,7 +109,9 @@ export default (app) => {
         res.status(404).send({ error: `unknown game: ${req.params.id}` });
       } else {
         const state = game.state.toJSON();
+        const board = publicBoard(state);
         let results = filterGameForProfile(game);
+        results.state = board;
         results.drawCount = game.drawCount;
         results.endgame = gameOutcome(state, game.drawCount);
         const isOwner = Boolean(
@@ -147,12 +149,12 @@ export default (app) => {
           );
           results.owner = usernames.get(String(game.owner)) || null;
           results.moveCount = game.moves;
-          state.moves = moves.map((move) => ({
+          results.moves = moves.map((move) => ({
             ...move,
             player: usernames.get(String(move.user)) || null,
           }));
         }
-        res.status(200).send(Object.assign({}, results, state));
+        res.status(200).send({ ...board, ...results });
       }
     } catch (err) {
       console.log(`Game.get failure: ${err}`);
@@ -183,7 +185,11 @@ export default (app) => {
           .send({ error: "Move not found. Refresh results and try again." });
       try {
         const state = await replayGame(game, moves, number);
-        return res.send({ state, move: number, totalMoves: moves.length });
+        return res.send({
+          state: publicBoard(state),
+          move: number,
+          totalMoves: moves.length,
+        });
       } catch {
         return res.status(409).send({
           error:
@@ -220,6 +226,8 @@ export default (app) => {
           ...Array.from({ length: 4 }, (_, i) => `stack${i + 1}`),
         )
         .required(),
+      // Stock cards are hidden from the client, so a draw may omit them and the
+      // server takes them from the top of the stock.
       cards: Joi.array()
         .min(1)
         .max(52)
@@ -250,7 +258,11 @@ export default (app) => {
               .required(),
           }),
         )
-        .required(),
+        .when("src", {
+          is: "draw",
+          then: Joi.optional(),
+          otherwise: Joi.required(),
+        }),
     });
     const { value: move, error } = schema.validate(req.body);
     if (error) return res.status(400).send({ error: error.details[0].message });
@@ -261,6 +273,11 @@ export default (app) => {
         return res.status(403).send({ error: "not the game owner" });
       if (!game.active)
         return res.status(400).send({ error: "game is inactive" });
+      if (move.src === "draw" && !move.cards)
+        move.cards = game.state.draw
+          .slice(-(game.drawCount || 1))
+          .reverse()
+          .map(({ suit, value }) => ({ suit, value }));
       let state;
       try {
         state = await validateMove(game.state, move, game.drawCount);
@@ -287,7 +304,7 @@ export default (app) => {
           .status(409)
           .send({ error: "Game changed; reload and try again" });
       return res.send({
-        state: updated.state,
+        state: publicBoard(updated.state),
         moves: updated.moves,
         active: updated.active ?? outcome !== "won",
         won: updated.won ?? outcome === "won",
@@ -379,7 +396,7 @@ export default (app) => {
             .status(409)
             .send({ error: "Game changed; reload and try again" });
         res.send({
-          state: updated.state,
+          state: publicBoard(updated.state),
           moves: updated.moves,
           active: updated.active,
           won: updated.won,

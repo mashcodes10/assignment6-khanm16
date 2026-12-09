@@ -74,7 +74,7 @@ const SnapshotPile = ({ label, cards, tableau = false }) => {
         {!visible.length && <Empty>Empty</Empty>}
         {visible.map((card, index) => (
           <Card
-            key={`${card.suit}:${card.value}`}
+            key={card.up ? `${card.suit}:${card.value}` : `hidden:${index}`}
             card={card}
             top={tableau ? index * 24 : 0}
             left={0}

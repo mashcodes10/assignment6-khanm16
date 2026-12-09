@@ -5,6 +5,7 @@ import request from "superagent";
 import envConfig from "simple-env-config";
 import Game from "../../src/server/models/game.js";
 import User from "../../src/server/models/user.js";
+import { publicBoard } from "../../src/server/public-board.js";
 
 test("real MongoDB gameplay persists draws, recycling, history, and rejects unauthorized moves", async (t) => {
   const config = await envConfig(
@@ -37,13 +38,11 @@ test("real MongoDB gameplay persists draws, recycling, history, and rejects unau
     const original = structuredClone(state);
     const cards = (values) =>
       values.map(({ suit, value }) => ({ suit, value }));
+    // Stock cards arrive face-down with no identity; draws omit their cards.
+    assert.ok(state.draw.every((card) => !card.up && !card.suit && !card.value));
     let count = 0;
     while (state.draw.length) {
-      const move = {
-        src: "draw",
-        dst: "discard",
-        cards: cards(state.draw.slice(-drawCount).reverse()),
-      };
+      const move = { src: "draw", dst: "discard" };
       if (!count) {
         const anonymous = await request
           .put(endpoint)
@@ -61,7 +60,8 @@ test("real MongoDB gameplay persists draws, recycling, history, and rejects unau
       state = result.body.state;
       assert.equal(result.body.moves, ++count);
       const stored = await Game.findById(id);
-      assert.deepEqual(stored.state.toJSON(), state);
+      assert.deepEqual(publicBoard(stored.state), state);
+      assert.equal(stored.history.at(-1).cards.length, Math.min(drawCount, 24 - (count - 1) * drawCount));
       assert.equal(stored.history.length, count);
       assert.equal(stored.history.at(-1).src, "draw");
     }
@@ -83,7 +83,7 @@ test("real MongoDB gameplay persists draws, recycling, history, and rejects unau
       (
         await agent
           .put(endpoint)
-          .send({ src: "draw", dst: "discard", cards: cards(state.draw) })
+          .send({ src: "draw", dst: "discard" })
           .ok(() => true)
       ).status,
       401,
@@ -95,11 +95,7 @@ test("real MongoDB gameplay persists draws, recycling, history, and rejects unau
       (
         await agent
           .put(endpoint)
-          .send({
-            src: "draw",
-            dst: "discard",
-            cards: cards(original.draw.slice(-drawCount).reverse()),
-          })
+          .send({ src: "draw", dst: "discard" })
           .ok(() => true)
       ).status,
       403,

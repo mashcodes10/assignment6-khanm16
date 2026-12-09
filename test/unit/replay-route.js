@@ -6,6 +6,7 @@ import "../../src/server/models/user.js";
 import Move from "../../src/server/models/move.js";
 import routes from "../../src/server/api/v1/game.js";
 import { initialState, validateMove } from "../../src/server/solitare.js";
+import { publicBoard } from "../../src/server/public-board.js";
 
 const id = "507f191e810c19729de860ea",
   owner = "507f1f77bcf86cd799439011";
@@ -53,18 +54,19 @@ test("read-only replay API returns the selected board for current and older game
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
   const result = await response.json();
-  assert.deepEqual(result.state, game.state.toJSON());
+  assert.deepEqual(result.state, publicBoard(game.state));
+  assert.ok(result.state.draw.every((card) => !card.suit && !card.value));
   assert.equal(result.move, 1);
   assert.equal(result.totalMoves, 1);
   assert.deepEqual(
     (await (await fetch(base + "0")).json()).state,
-    game.initialState.toJSON(),
+    publicBoard(game.initialState),
   );
   assert.deepEqual(game.toObject(), before);
   game.initialState = undefined;
   assert.deepEqual(
     (await (await fetch(base + "1")).json()).state,
-    game.state.toJSON(),
+    publicBoard(game.state),
   );
   assert.equal((await fetch(base + "2")).status, 404);
   for (const value of ["-1", "1.5", "bogus", "999999999999999999999"])

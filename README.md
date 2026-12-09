@@ -133,6 +133,12 @@ server rechecks availability and ownership before saving the end time. The final
 winning move atomically records all four completed foundations, the win, end
 time, and move history. Finished boards remain available through Results.
 
+Face-down cards are never sent to the browser. Game, move, undo/redo, and
+replay responses keep each hidden card's position but omit its suit and value,
+and profile summaries omit the board entirely. Draws send no card identities;
+the server takes them from the top of the stock and still validates and
+records them in the move history.
+
 Undo and redo use authenticated POST endpoints `/v1/game/:id/undo` and
 `/v1/game/:id/redo`. There is no configured history depth limit. Boards are
 reconstructed through the rule engine, including face-down cards and stock
@@ -149,7 +155,7 @@ styled-components. Webpack aliases the existing React component imports to
 Preact. Babel targets Chrome 110 and later. The production build is one
 self-contained `public/main.js`, served at `/main.js`; no application JavaScript
 is moved into CDN scripts or hidden chunks. The current measured size is
-142,805 bytes (50,216 bytes gzipped), down from 396,970 bytes before optimization.
+142,801 bytes (50,231 bytes gzipped), down from 396,970 bytes before optimization.
 The interface uses a responsive ivory-and-green card-table design with local CSS
 card artwork, visible keyboard focus, and horizontal table scrolling on small
 screens. Only Klondike is offered by the new-game screen and accepted by its API.

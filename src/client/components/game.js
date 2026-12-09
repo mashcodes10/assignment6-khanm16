@@ -82,7 +82,6 @@ export const Game = () => {
   const [selection, setSelection] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [drawCount, setDrawCount] = useState(1);
   const pending = useRef(false);
   const [autoRunning, setAutoRunning] = useState(false);
   const [notice, setNotice] = useState("");
@@ -133,7 +132,6 @@ export const Game = () => {
         if (!cancelled) {
           setState(data.state || data);
           applyInfo(data);
-          setDrawCount(data.drawCount || 1);
         }
       } catch (err) {
         if (!cancelled) setError(err.message);
@@ -155,8 +153,11 @@ export const Game = () => {
 
   const submit = async (src, dst, cards) => {
     if (pending.current || !gameInfo.canPlay || !gameInfo.active) return;
+    // Draws send no cards: the stock is face-down, so the server supplies them.
     const move = {
-      cards: cards.map(({ suit, value }) => ({ suit, value })),
+      ...(cards
+        ? { cards: cards.map(({ suit, value }) => ({ suit, value })) }
+        : {}),
       src,
       dst,
     };
@@ -338,8 +339,7 @@ export const Game = () => {
     if (busy || !gameInfo.canPlay || !gameInfo.active) return;
     if (name === "draw") {
       setSelection(null);
-      if (state.draw.length)
-        submit("draw", "discard", state.draw.slice(-drawCount).reverse());
+      if (state.draw.length) submit("draw", "discard", null);
       else if (state.discard.length)
         submit("discard", "draw", [...state.discard].reverse());
       return;
