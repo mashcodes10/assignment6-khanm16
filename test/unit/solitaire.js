@@ -132,3 +132,36 @@ test("profile game summaries omit the board so hidden cards stay private", () =>
   assert.equal("state" in summary, false);
   assert.equal(summary.id, "id");
 });
+
+test("shared placement rules explain illegal moves without a request", async () => {
+  const { placementError } = await import("../../src/shared/rules.js");
+  const card = (value, suit, up = true) => ({ value, suit, up });
+  assert.equal(
+    placementError([card(7, "spades")], "discard", "pile2", card(5, "clubs")),
+    "Tableau piles descend in alternating colors; empty piles require a king",
+  );
+  assert.equal(
+    placementError([card(4, "hearts")], "pile7", "pile6", card(5, "spades")),
+    null,
+  );
+  assert.equal(
+    placementError([card("ace", "spades")], "pile1", "stack1"),
+    null,
+  );
+  assert.equal(
+    placementError([card(2, "spades")], "pile1", "stack1"),
+    "Foundations build from ace to king in one suit",
+  );
+  assert.equal(
+    placementError([card("king", "hearts")], "pile5", "pile1"),
+    null,
+  );
+  assert.equal(
+    placementError([card("ace", "clubs")], "stack1", "stack2"),
+    "Foundations may only move back to the tableau",
+  );
+  assert.equal(
+    placementError([card(9, "hearts")], "pile2", "discard"),
+    "Invalid destination",
+  );
+});

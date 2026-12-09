@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { NavLink, useParams } from "../router.js";
 import { autocomplete, nextFoundationMove } from "../../shared/autocomplete.js";
+import { placementError } from "../../shared/rules.js";
 import { Pile } from "./pile.js";
 
 const emptyBoard = () => ({
@@ -152,6 +153,18 @@ export const Game = () => {
 
   const submit = async (src, dst, cards) => {
     if (pending.current || !gameInfo.canPlay || !gameInfo.active) return;
+    // Explain an illegal card move here instead of sending a doomed request;
+    // the server still validates every move.
+    const recycle = src === "discard" && dst === "draw";
+    if (cards && !recycle) {
+      const illegal = placementError(cards, src, dst, state[dst].at(-1));
+      if (illegal) {
+        setSelection(null);
+        setNotice("");
+        setError(illegal);
+        return;
+      }
+    }
     // Draws send no cards: the stock is face-down, so the server supplies them.
     const move = {
       ...(cards

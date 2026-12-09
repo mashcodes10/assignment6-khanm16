@@ -155,7 +155,7 @@ The client uses Preact's compatibility runtime, a small History API router
 component imports to Preact. Babel targets Chrome 110 and later. The production
 build is one self-contained `public/main.js`, served at `/main.js`; no
 application JavaScript is moved into CDN scripts or hidden chunks. The current
-measured size is 90,619 bytes (26,937 bytes gzipped), down from 396,970 bytes
+measured size is 91,565 bytes (27,270 bytes gzipped), down from 396,970 bytes
 before optimization.
 The interface uses the "Sage" design: a sidebar on desktop, a top bar and
 bottom tab bar on phones, cards drawn in CSS (no image requests), a full

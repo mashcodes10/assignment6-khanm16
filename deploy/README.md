@@ -50,7 +50,7 @@ certbot.timer renews it and a deployment hook reloads Nginx after renewal.
 
 ## Verification
 
-Production build and all thirty-two unit tests pass. The optimized production build has no warnings.
+Production build and all thirty-three unit tests pass. The optimized production build has no warnings.
 Public HTTPS tests passed: health endpoint, registration, login, Secure/HttpOnly/
 SameSite cookies, Draw 3, saved move history, reload persistence, invalid move
 rejection, and server-side logout invalidation. HTTP redirects to HTTPS.
@@ -111,7 +111,7 @@ history, and stale-write rejection.
 
 | Rubric item                    | Status and evidence                                                                                                                                                                                                                                                                                               |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Instructor code review (30)    | Pending instructor assessment. Modular rules, replay, history, OAuth, and endgame code; 32 passing tests.                                                                                                                                                                                                         |
+| Instructor code review (30)    | Pending instructor assessment. Modular rules, replay, history, OAuth, and endgame code; 33 passing tests.                                                                                                                                                                                                         |
 | Public HTTPS (20)              | Public site and HTTP-to-HTTPS redirect verified. Trusted Let's Encrypt certificate, valid through March 8, 2027; Elastic IP 184.36.214.155. The site was first deployed December 8, so the three-day advance stability requirement was not met. Keeping hosting available throughout the Derby remains necessary. |
 | Profile editing (10)           | Verified persistence, immediate public-profile updates, and validation. The name and city show in the desktop sidebar and the phone top bar.                                                                                                                                                                      |
 | Results (10)                   | All moves in the current history, player/card details, elapsed timing, and end times verified.                                                                                                                                                                                                                    |
@@ -123,7 +123,7 @@ history, and stale-write rejection.
 | Playability penalty            | No known blocking gameplay issue in tested flows; only implemented Klondike is offered.                                                                                                                                                                                                                           |
 | Browser console penalty        | No errors or warnings observed in tested application flows.                                                                                                                                                                                                                                                       |
 | Appearance bonus (10)          | "Sage" redesign with a full landing page; award depends on peer voting and cannot be guaranteed.                                                                                                                                                                                                                  |
-| Smallest bundle bonus (10)     | One `public/main.js`: 90,619 bytes raw, 26,937 gzip; 77.2% smaller than the original 396,970-byte build. Competitors' sizes are unknown, so winning cannot be guaranteed.                                                                                                                                         |
+| Smallest bundle bonus (10)     | One `public/main.js`: 91,565 bytes raw, 27,270 gzip; 76.9% smaller than the original 396,970-byte build. Competitors' sizes are unknown, so winning cannot be guaranteed.                                                                                                                                         |
 
 The optimized preview passed login, profile editing/header refresh, Draw 3,
 undo/redo, Results replay, and logout. Desktop and 390-pixel mobile landing,

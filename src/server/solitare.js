@@ -1,6 +1,8 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
+import { placementError, routeError } from "../shared/rules.js";
+
 export const shuffleCards = (includeJokers = false) => {
   /* Return an array of 52 cards (if jokers is false, 54 otherwise). Carefully follow the instructions in the README */
   let cards = [];
@@ -118,10 +120,6 @@ export const validateMove = async (currentState, move, drawCount = 1) => {
   const matches = (cards) =>
     cards.length === move.cards.length &&
     cards.every((c, i) => same(c, move.cards[i]));
-  const rank = (card) =>
-    ({ ace: 1, jack: 11, queen: 12, king: 13 })[card.value] ||
-    Number(card.value);
-  const red = (card) => ["hearts", "diamonds"].includes(card.suit);
   if (move.src === "draw" && move.dst === "discard") {
     const cards = src.slice(-drawCount).reverse();
     if (!cards.length || !matches(cards)) fail("Draw does not match the stock");
@@ -136,41 +134,13 @@ export const validateMove = async (currentState, move, drawCount = 1) => {
     state.discard = [];
     return state;
   }
-  if (move.src === "draw" || ["draw", "discard"].includes(move.dst))
-    fail("Invalid destination");
-  if (move.src.startsWith("stack") && !move.dst.startsWith("pile"))
-    fail("Foundations may only move back to the tableau");
+  const route = routeError(move.src, move.dst);
+  if (route) fail(route);
   const cards = src.slice(-move.cards.length);
   if (!cards.length || !matches(cards) || cards.some((c) => !c.up))
     fail("Only exposed cards may move");
-  if (!move.src.startsWith("pile") && cards.length !== 1)
-    fail("Only the top card may move");
-  for (let i = 1; i < cards.length; i++) {
-    if (
-      red(cards[i]) === red(cards[i - 1]) ||
-      rank(cards[i - 1]) !== rank(cards[i]) + 1
-    )
-      fail("Tableau sequences must descend in alternating colors");
-  }
-  const first = cards[0],
-    top = dst.at(-1);
-  if (move.dst.startsWith("stack")) {
-    if (
-      cards.length !== 1 ||
-      (top
-        ? top.suit !== first.suit || rank(first) !== rank(top) + 1
-        : rank(first) !== 1)
-    )
-      fail("Foundations build from ace to king in one suit");
-  } else if (
-    top
-      ? !top.up || red(top) === red(first) || rank(top) !== rank(first) + 1
-      : rank(first) !== 13
-  ) {
-    fail(
-      "Tableau piles descend in alternating colors; empty piles require a king",
-    );
-  }
+  const error = placementError(cards, move.src, move.dst, dst.at(-1));
+  if (error) fail(error);
   src.splice(-cards.length);
   dst.push(...cards);
   if (move.src.startsWith("pile") && src.length) src.at(-1).up = true;
