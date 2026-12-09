@@ -7,8 +7,8 @@ import {
   validateMove,
   shuffleCards,
   filterGameForProfile,
-  filterMoveForResults,
 } from "../../solitare.js";
+import { prepareMoveHistory } from "../../results.js";
 import mongoose from "mongoose";
 
 // Schema for new game validation
@@ -92,6 +92,9 @@ export default (app) => {
    * @return {200} Game information
    */
   app.get("/v1/game/:id", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!mongoose.isValidObjectId(req.params.id))
+      return res.status(404).send({ error: `unknown game: ${req.params.id}` });
     try {
       let game = await Game.findById(req.params.id);
       if (!game) {
@@ -100,7 +103,8 @@ export default (app) => {
         const state = game.state.toJSON();
         let results = filterGameForProfile(game);
         results.drawCount = game.drawCount;
-        results.start = Date.parse(results.start);
+        results.start = new Date(game.start).getTime();
+        results.end = game.end ? new Date(game.end).getTime() : null;
         results.cards_remaining =
           52 -
           (state.stack1.length +
@@ -108,18 +112,36 @@ export default (app) => {
             state.stack3.length +
             state.stack4.length);
         // Do we need to grab the moves
-        if (req.query.moves === "") {
-          const moves = [
-            ...(game.history || []),
-            ...(await Move.find({ game: req.params.id })),
-          ];
-          state.moves = moves.map((move) => filterMoveForResults(move));
+        if (Object.hasOwn(req.query, "moves")) {
+          const moves = prepareMoveHistory(
+            game,
+            await Move.find({ game: req.params.id }),
+          );
+          const userIds = [
+            ...new Set([
+              String(game.owner),
+              ...moves.map((move) => String(move.user)),
+            ]),
+          ].filter((id) => mongoose.isValidObjectId(id));
+          const users = await User.find(
+            { _id: { $in: userIds } },
+            "username",
+          ).lean();
+          const usernames = new Map(
+            users.map((user) => [String(user._id), user.username]),
+          );
+          results.owner = usernames.get(String(game.owner)) || null;
+          results.moveCount = game.moves;
+          state.moves = moves.map((move) => ({
+            ...move,
+            player: usernames.get(String(move.user)) || null,
+          }));
         }
         res.status(200).send(Object.assign({}, results, state));
       }
     } catch (err) {
       console.log(`Game.get failure: ${err}`);
-      res.status(404).send({ error: `unknown game: ${req.params.id}` });
+      res.status(500).send({ error: "Unable to load game. Please try again." });
     }
   });
 

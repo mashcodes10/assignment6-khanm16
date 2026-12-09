@@ -7,7 +7,7 @@ import styled from "styled-components";
 
 const Game = ({ game }) => {
   const date = new Date(game.start);
-  const url = `/${game.active ? "game" : "staus"}/${game.id}`;
+  const url = `/${game.active ? "game" : "results"}/${game.id}`;
   return (
     <tr>
       <td>
@@ -17,6 +17,14 @@ const Game = ({ game }) => {
       <td>{game.moves}</td>
       <td>{game.score}</td>
       <td>{game.game}</td>
+      <td>
+        <NavLink
+          to={`/results/${game.id}`}
+          aria-label={`View results for game started ${date.toLocaleString()}`}
+        >
+          Results
+        </NavLink>
+      </td>
     </tr>
   );
 };
@@ -74,6 +82,7 @@ export const GameList = ({ games, toCreateGame }) => {
             <th># of Moves</th>
             <th>Score</th>
             <th>Game Type</th>
+            <th>History</th>
           </tr>
         </thead>
         <tbody>{gameList}</tbody>

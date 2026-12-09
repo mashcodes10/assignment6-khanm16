@@ -50,6 +50,9 @@ export const Landing = () => (
       <li>Draw from the stock and recycle it when empty.</li>
       <li>Press Escape or click the background to cancel selection.</li>
       <li>Reload a game to check that its state was saved.</li>
+      <li>
+        Open Results from your profile or game to inspect every saved move.
+      </li>
     </ul>
     <p>
       Additional Assignment 6 features are still in development: clickable move

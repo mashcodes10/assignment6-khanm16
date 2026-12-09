@@ -2,7 +2,7 @@
 "use strict";
 
 import React, { useState, useEffect, useRef } from "react";
-import { useParams } from "react-router";
+import { NavLink, useParams } from "react-router";
 import styled from "styled-components";
 import { Pile } from "./pile.js";
 
@@ -178,6 +178,9 @@ export const Game = () => {
 
   return (
     <GameBase onClick={() => setSelection(null)} aria-busy={busy}>
+      <p>
+        <NavLink to={`/results/${id}`}>View results and move history</NavLink>
+      </p>
       <p role="status">
         {busy
           ? "Saving move…"

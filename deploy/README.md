@@ -46,7 +46,7 @@ certbot.timer renews it and a deployment hook reloads Nginx after renewal.
 
 ## Verification
 
-Production build and all eight unit tests pass. Webpack reports three bundle-size
+Production build and all eleven unit tests pass. Webpack reports three bundle-size
 performance warnings; these are build-time warnings, not browser console errors.
 Public HTTPS tests passed: health endpoint, registration, login, Secure/HttpOnly/
 SameSite cookies, Draw 3, saved move history, reload persistence, invalid move
@@ -60,3 +60,9 @@ Profile editing was verified in the live browser: saving updates the public
 profile and header immediately, reload preserves edits, Cancel discards edits,
 and logged-out visitors see the saved name and city without an edit link.
 Profile updates require authentication and reject markup and overlong text.
+
+Results pages were verified in the live browser: profile/game navigation, all
+saved moves, player links, card details, refresh, empty histories, and missing
+games. Live API checks confirm exact millisecond start times and correct elapsed
+and per-move durations. Unit coverage includes legacy-history merging and
+deduplication, stable ordering, deleted players, and database failures.
