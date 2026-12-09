@@ -42,6 +42,8 @@ test("move API enforces ownership, validates moves, and atomically saves state a
     assert.equal(query.moves, 0);
     assert.equal(options.runValidators, true);
     assert.equal(update.$inc.moves, 1);
+    assert.equal(update.$inc.revision, 1);
+    assert.deepEqual(update.$set.redo, []);
     assert.equal(String(update.$push.history.user), owner);
     assert.equal(update.$push.history.src, "draw");
     assert.ok(update.$push.history.date instanceof Date);

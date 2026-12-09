@@ -46,7 +46,7 @@ certbot.timer renews it and a deployment hook reloads Nginx after renewal.
 
 ## Verification
 
-Production build and all twenty-five unit tests pass. Webpack reports three bundle-size
+Production build and all twenty-eight unit tests pass. Webpack reports three bundle-size
 performance warnings; these are build-time warnings, not browser console errors.
 Public HTTPS tests passed: health endpoint, registration, login, Secure/HttpOnly/
 SameSite cookies, Draw 3, saved move history, reload persistence, invalid move
@@ -94,3 +94,12 @@ the win, end time, and winning move. Live API checks confirm idempotent ending,
 rejection when a foundation move is reachable, no state/history changes when
 ending a blocked game, and rejection of moves after completion. No browser
 console errors or warnings were observed.
+
+Undo/redo passed live API checks over ten Draw 3/recycle moves, all the way back
+to the initial deal and forward again. Reload preserves redo. Playing a new move
+clears redo and Results/replay match the new branch. A previously completed game
+reopens on undo and wins again on redo. Browser checks passed for both buttons,
+initial/final boundaries, reload persistence, branching, and opening a completed
+board from Results, with no console errors or warnings. Unit coverage additionally
+checks 70 moves, hidden-card restoration, legacy migration, ownership, incomplete
+history, and stale-write rejection.

@@ -3,7 +3,10 @@
 export const prepareMoveHistory = (game, legacyMoves = []) => {
   const moves = [];
   const seen = new Map();
-  for (const entry of [...legacyMoves, ...(game.history || [])]) {
+  for (const entry of [
+    ...(game.historyMigrated ? [] : legacyMoves),
+    ...(game.history || []),
+  ]) {
     const move =
       typeof entry.toObject === "function" ? entry.toObject() : { ...entry };
     const id = move._id ? String(move._id) : null;

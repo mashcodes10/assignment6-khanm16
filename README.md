@@ -132,3 +132,12 @@ rearrangements. Players can keep playing or confirm ending a blocked game; the
 server rechecks availability and ownership before saving the end time. The final
 winning move atomically records all four completed foundations, the win, end
 time, and move history. Finished boards remain available through Results.
+
+Undo and redo use authenticated POST endpoints `/v1/game/:id/undo` and
+`/v1/game/:id/redo`. There is no configured history depth limit. Boards are
+reconstructed through the rule engine, including face-down cards and stock
+recycling, and each change atomically saves the current history and redo stack.
+New moves clear redo. Undoing a completed game reopens it; redoing a winning
+move records the win again. Results/replay follow the current line of play.
+Legacy history is migrated within the same game document to avoid resurrecting
+undone moves. A monotonic revision guards all game writes against stale updates.

@@ -2,6 +2,11 @@
 "use strict";
 
 import Joi from "joi";
+import {
+  gameVersion,
+  historyChange,
+  historyControls,
+} from "../../game-history.js";
 import { gameOutcome } from "../../../shared/endgame.js";
 import {
   initialState,
@@ -107,11 +112,12 @@ export default (app) => {
         let results = filterGameForProfile(game);
         results.drawCount = game.drawCount;
         results.endgame = gameOutcome(state, game.drawCount);
-        results.canPlay = Boolean(
-          game.active &&
+        const isOwner = Boolean(
           req.session?.user &&
           String(game.owner) === String(req.session.user._id),
         );
+        results.canPlay = Boolean(game.active && isOwner);
+        Object.assign(results, historyControls(game, isOwner));
         results.start = new Date(game.start).getTime();
         results.end = game.end ? new Date(game.end).getTime() : null;
         results.cards_remaining =
@@ -268,10 +274,10 @@ export default (app) => {
       const completion =
         outcome === "won" ? { active: false, won: true, end: new Date() } : {};
       const updated = await Game.findOneAndUpdate(
-        { _id: game._id, moves: game.moves, active: true },
+        { ...gameVersion(game), active: true },
         {
-          $set: { state, ...completion },
-          $inc: { moves: 1 },
+          $set: { state, redo: [], ...completion },
+          $inc: { moves: 1, revision: 1 },
           $push: { history: entry.toObject() },
         },
         { new: true, runValidators: true },
@@ -288,6 +294,7 @@ export default (app) => {
         end: updated.end || null,
         endgame: outcome,
         canPlay: updated.active ?? outcome !== "won",
+        ...historyControls(updated),
       });
     } catch (err) {
       console.error("Game.move failure:", err);
@@ -313,8 +320,11 @@ export default (app) => {
           error: "A card can still reach a foundation. Keep playing.",
         });
       const updated = await Game.findOneAndUpdate(
-        { _id: game._id, moves: game.moves, active: true },
-        { $set: { active: false, won: outcome === "won", end: new Date() } },
+        { ...gameVersion(game), active: true },
+        {
+          $set: { active: false, won: outcome === "won", end: new Date() },
+          $inc: { revision: 1 },
+        },
         { new: true, runValidators: true },
       );
       if (!updated)
@@ -332,6 +342,61 @@ export default (app) => {
         .send({ error: "Unable to end game. Please try again." });
     }
   });
+
+  for (const direction of ["undo", "redo"]) {
+    app.post(`/v1/game/:id/${direction}`, async (req, res) => {
+      if (!req.session.user)
+        return res.status(401).send({ error: "unauthorized" });
+      if (!mongoose.isValidObjectId(req.params.id))
+        return res.status(404).send({ error: "unknown game" });
+      try {
+        const game = await Game.findById(req.params.id);
+        if (!game) return res.status(404).send({ error: "unknown game" });
+        if (String(game.owner) !== String(req.session.user._id))
+          return res.status(403).send({ error: "not the game owner" });
+        if (direction === "undo" ? game.moves === 0 : !game.redo?.length)
+          return res.status(409).send({ error: `No moves to ${direction}` });
+        const moves = prepareMoveHistory(
+          game,
+          await Move.find({ game: game._id }),
+        );
+        let change;
+        try {
+          change = await historyChange(game, moves, direction);
+        } catch {
+          return res
+            .status(409)
+            .send({
+              error:
+                "Saved history is incomplete. Unable to change this game safely.",
+            });
+        }
+        const updated = await Game.findOneAndUpdate(
+          gameVersion(game),
+          { $set: change, $inc: { revision: 1 } },
+          { new: true, runValidators: true },
+        );
+        if (!updated)
+          return res
+            .status(409)
+            .send({ error: "Game changed; reload and try again" });
+        res.send({
+          state: updated.state,
+          moves: updated.moves,
+          active: updated.active,
+          won: updated.won,
+          end: updated.end,
+          endgame: gameOutcome(updated.state, updated.drawCount),
+          canPlay: updated.active,
+          ...historyControls(updated),
+        });
+      } catch {
+        res
+          .status(500)
+          .send({ error: `Unable to ${direction}. Please try again.` });
+      }
+    });
+  }
 
   // Provide end-point to request shuffled deck of cards and initial state - for testing
   app.get("/v1/cards/shuffle", (req, res) => {

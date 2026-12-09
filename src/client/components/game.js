@@ -64,6 +64,8 @@ export const Game = () => {
       canPlay: data.canPlay,
       endgame: data.endgame,
       won: data.won,
+      canUndo: data.canUndo,
+      canRedo: data.canRedo,
     });
     if (data.endgame !== "blocked") setDismissedEnd(false);
   };
@@ -228,6 +230,42 @@ export const Game = () => {
     }
   };
 
+  const changeHistory = async (direction) => {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setSelection(null);
+    setNotice("");
+    setError("");
+    try {
+      const response = await fetch(`/v1/game/${id}/${direction}`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || `Unable to ${direction}`);
+      setState(data.state);
+      applyInfo(data);
+      setDismissedEnd(false);
+      setNotice(direction === "undo" ? "Move undone." : "Move redone.");
+    } catch (err) {
+      setError(err.message);
+      try {
+        const response = await fetch(`/v1/game/${id}`, { cache: "no-store" });
+        if (response.ok) {
+          const data = await response.json();
+          setState(data.state);
+          applyInfo(data);
+        }
+      } catch {
+        /* Keep the last confirmed board while offline. */
+      }
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  };
+
   const endGame = async () => {
     if (pending.current) return;
     pending.current = true;
@@ -325,6 +363,22 @@ export const Game = () => {
       <p>
         <NavLink to={`/results/${id}`}>View results and move history</NavLink>
       </p>
+      <div aria-label="Game history controls">
+        <button
+          type="button"
+          disabled={busy || !gameInfo.canUndo}
+          onClick={() => changeHistory("undo")}
+        >
+          Undo
+        </button>{" "}
+        <button
+          type="button"
+          disabled={busy || !gameInfo.canRedo}
+          onClick={() => changeHistory("redo")}
+        >
+          Redo
+        </button>
+      </div>
       {!gameInfo.active && (
         <p role="status">
           {gameInfo.won

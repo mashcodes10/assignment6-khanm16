@@ -65,11 +65,16 @@ export const Landing = () => (
       <li>Press Escape or click the background to cancel selection.</li>
       <li>Reload a game to check that its state was saved.</li>
       <li>
+        Use Undo back to the initial deal and Redo forward again. Reload to
+        check that history is saved. A new move after Undo clears Redo. Finished
+        games can be reopened from Results to undo.
+      </li>
+      <li>
         Open Results from your profile or game to inspect every saved move.
         Click a move to replay its board, or step through the initial deal and
         moves.
       </li>
     </ul>
-    <p>Infinite undo/redo is still in development.</p>
+    <p>Every move is validated and saved by the server.</p>
   </LandingBase>
 );

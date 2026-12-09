@@ -90,7 +90,8 @@ test("end endpoint enforces ownership, rechecks moves, saves completion atomical
     assert.equal(update.$set.active, false);
     assert.ok(update.$set.end instanceof Date);
     assert.equal(update.$push, undefined);
-    assert.equal(update.$inc, undefined);
+    assert.equal(update.$inc.moves, undefined);
+    assert.equal(update.$inc.revision, 1);
     if (conflict) return null;
     Object.assign(game, update.$set);
     return game;

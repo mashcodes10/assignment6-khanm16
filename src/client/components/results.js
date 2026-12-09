@@ -174,9 +174,13 @@ export const Results = ({ user }) => {
         <NavLink to={user?.username ? `/profile/${user.username}` : "/"}>
           Back to {user?.username ? "your profile" : "home"}
         </NavLink>
-        {game?.active && game.owner === user?.username && (
-          <NavLink to={`/game/${id}`}>Resume game</NavLink>
-        )}
+        {game &&
+          game.owner === user?.username &&
+          (game.active || game.canUndo || game.canRedo) && (
+            <NavLink to={`/game/${id}`}>
+              {game.active ? "Resume game" : "Open board to undo"}
+            </NavLink>
+          )}
         <button
           type="button"
           disabled={loading}

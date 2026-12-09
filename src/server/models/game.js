@@ -45,6 +45,9 @@ const Game = new Schema({
   won: { type: Boolean, default: false },
   moves: { type: Number, default: 0 },
   history: { type: [Move.schema], default: [] },
+  redo: { type: [Move.schema], default: [] },
+  historyMigrated: { type: Boolean, default: false },
+  revision: { type: Number, default: 0 },
 });
 
 Game.pre("validate", async function () {
