@@ -57,6 +57,11 @@ export const Landing = () => (
         Click Autocomplete whenever it is enabled to move all eligible tableau
         cards to foundations. Check Results to see each saved move.
       </li>
+      <li>
+        When no foundation moves are reachable, choose Keep playing or End game.
+        Tableau rearrangements may still unlock cards. Moving all 52 cards to
+        foundations automatically records a win.
+      </li>
       <li>Press Escape or click the background to cancel selection.</li>
       <li>Reload a game to check that its state was saved.</li>
       <li>
@@ -65,9 +70,6 @@ export const Landing = () => (
         moves.
       </li>
     </ul>
-    <p>
-      Additional Assignment 6 features are still in development: end-of-game
-      recognition and undo/redo.
-    </p>
+    <p>Infinite undo/redo is still in development.</p>
   </LandingBase>
 );

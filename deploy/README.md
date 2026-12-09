@@ -46,7 +46,7 @@ certbot.timer renews it and a deployment hook reloads Nginx after renewal.
 
 ## Verification
 
-Production build and all twenty-one unit tests pass. Webpack reports three bundle-size
+Production build and all twenty-five unit tests pass. Webpack reports three bundle-size
 performance warnings; these are build-time warnings, not browser console errors.
 Public HTTPS tests passed: health endpoint, registration, login, Secure/HttpOnly/
 SameSite cookies, Draw 3, saved move history, reload persistence, invalid move
@@ -85,3 +85,12 @@ no eligible move remained. Reload preserved the board. Live API checks confirm
 the exact expected board, one saved history entry per card, and replay of the
 final state. No browser errors or warnings occurred. Unit coverage includes
 revealed cards, revisiting piles, all foundations, rejection, and cancellation.
+
+End-of-game checks passed for Draw 1/3, partial draws, recycling, unusable buried
+waste cards, and foundation wins. Live browser verification used a normal deal
+for Keep playing / End game and a separate synthetic near-win board in the test
+account for final-move completion. Reload preserves both outcomes; Results shows
+the win, end time, and winning move. Live API checks confirm idempotent ending,
+rejection when a foundation move is reachable, no state/history changes when
+ending a blocked game, and rejection of moves after completion. No browser
+console errors or warnings were observed.

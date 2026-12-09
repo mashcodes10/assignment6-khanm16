@@ -51,6 +51,24 @@ export const Game = () => {
   const [autoRunning, setAutoRunning] = useState(false);
   const [notice, setNotice] = useState("");
   const autoController = useRef(null);
+  const [gameInfo, setGameInfo] = useState({
+    active: true,
+    canPlay: false,
+    endgame: "playing",
+    won: false,
+  });
+  const [dismissedEnd, setDismissedEnd] = useState(false);
+  const applyInfo = (data) => {
+    setGameInfo({
+      active: data.active,
+      canPlay: data.canPlay,
+      endgame: data.endgame,
+      won: data.won,
+    });
+    if (data.endgame !== "blocked") setDismissedEnd(false);
+  };
+  const blocked =
+    gameInfo.active && gameInfo.canPlay && gameInfo.endgame === "blocked";
 
   useEffect(() => () => autoController.current?.abort(), [id]);
 
@@ -62,6 +80,13 @@ export const Game = () => {
     setAutoRunning(false);
     setNotice("");
     setError("");
+    setDismissedEnd(false);
+    setGameInfo({
+      active: true,
+      canPlay: false,
+      endgame: "playing",
+      won: false,
+    });
     const load = async () => {
       try {
         const response = await fetch(`/v1/game/${id}`);
@@ -69,6 +94,7 @@ export const Game = () => {
         if (!response.ok) throw new Error(data.error);
         if (!cancelled) {
           setState(data.state || data);
+          applyInfo(data);
           setDrawCount(data.drawCount || 1);
         }
       } catch (err) {
@@ -90,7 +116,7 @@ export const Game = () => {
   }, []);
 
   const submit = async (src, dst, cards) => {
-    if (pending.current) return;
+    if (pending.current || !gameInfo.canPlay || !gameInfo.active) return;
     const move = {
       cards: cards.map(({ suit, value }) => ({ suit, value })),
       src,
@@ -111,6 +137,7 @@ export const Game = () => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Move failed");
       setState(data.state);
+      applyInfo(data);
     } catch (err) {
       setError(err.message);
       // Keep the last confirmed board; refresh in case another tab changed it.
@@ -119,6 +146,7 @@ export const Game = () => {
         if (response.ok) {
           const data = await response.json();
           setState(data.state || data);
+          applyInfo(data);
         }
       } catch {
         /* The last confirmed board remains visible while offline. */
@@ -130,7 +158,13 @@ export const Game = () => {
   };
 
   const runAutocomplete = async () => {
-    if (pending.current || !nextFoundationMove(state)) return;
+    if (
+      pending.current ||
+      !gameInfo.canPlay ||
+      !gameInfo.active ||
+      !nextFoundationMove(state)
+    )
+      return;
     const controller = new AbortController();
     autoController.current = controller;
     pending.current = true;
@@ -153,6 +187,7 @@ export const Game = () => {
           const data = await response.json();
           if (!response.ok)
             throw new Error(data.error || "Unable to save autocomplete move");
+          applyInfo(data);
           return data.state;
         },
         (board, count) => {
@@ -175,7 +210,11 @@ export const Game = () => {
             cache: "no-store",
             signal: controller.signal,
           });
-          if (response.ok) setState((await response.json()).state);
+          if (response.ok) {
+            const data = await response.json();
+            setState(data.state);
+            applyInfo(data);
+          }
         } catch {
           /* Preserve the last server-confirmed board while offline. */
         }
@@ -189,8 +228,40 @@ export const Game = () => {
     }
   };
 
+  const endGame = async () => {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setSelection(null);
+    setError("");
+    try {
+      const response = await fetch(`/v1/game/${id}/end`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to end game");
+      setGameInfo((info) => ({ ...info, ...data, canPlay: false }));
+    } catch (err) {
+      setError(err.message);
+      try {
+        const response = await fetch(`/v1/game/${id}`, { cache: "no-store" });
+        if (response.ok) {
+          const data = await response.json();
+          setState(data.state);
+          applyInfo(data);
+        }
+      } catch {
+        /* Keep the last confirmed game while offline. */
+      }
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  };
+
   const choose = (name, index) => {
-    if (busy) return;
+    if (busy || !gameInfo.canPlay || !gameInfo.active) return;
     if (name === "draw") {
       setSelection(null);
       if (state.draw.length)
@@ -222,12 +293,14 @@ export const Game = () => {
       cards={state[name]}
       spacing={spacing}
       selection={selection}
-      disabled={busy}
+      disabled={busy || !gameInfo.canPlay || !gameInfo.active}
       onClick={(index) => choose(name, index)}
       onDragStart={(ev, index) => {
         const cards = state[name].slice(index);
         if (
           busy ||
+          !gameInfo.canPlay ||
+          !gameInfo.active ||
           name === "draw" ||
           !cards[0]?.up ||
           (!name.startsWith("pile") && cards.length !== 1)
@@ -252,10 +325,52 @@ export const Game = () => {
       <p>
         <NavLink to={`/results/${id}`}>View results and move history</NavLink>
       </p>
+      {!gameInfo.active && (
+        <p role="status">
+          {gameInfo.won
+            ? "You won! All 52 cards are in the foundations."
+            : "This game has ended."}{" "}
+          <NavLink to="/start">Start a new game</NavLink>
+        </p>
+      )}
+      {blocked && !busy && !dismissedEnd && (
+        <section
+          role="alertdialog"
+          aria-labelledby="endgame-title"
+          aria-describedby="endgame-description"
+        >
+          <h2 id="endgame-title">No foundation moves available</h2>
+          <p id="endgame-description">
+            No tableau top or discard card reachable by drawing and recycling
+            can move to a foundation. Rearranging the tableau could still unlock
+            cards. Would you like to end this game?
+          </p>
+          <button type="button" onClick={endGame}>
+            End game
+          </button>{" "}
+          <button type="button" onClick={() => setDismissedEnd(true)}>
+            Keep playing
+          </button>
+        </section>
+      )}
+      {blocked && dismissedEnd && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setDismissedEnd(false)}
+        >
+          Review end game
+        </button>
+      )}
       <button
         type="button"
         onClick={runAutocomplete}
-        disabled={busy || !nextFoundationMove(state)}
+        disabled={
+          busy ||
+          !gameInfo.canPlay ||
+          !gameInfo.active ||
+          !nextFoundationMove(state)
+        }
       >
         {autoRunning ? "Autocompleting…" : "Autocomplete"}
       </button>
@@ -266,7 +381,9 @@ export const Game = () => {
           ? autoRunning
             ? "Moving cards to foundations…"
             : "Saving move…"
-          : "Select a card, then a destination. Click the stock to draw or recycle."}
+          : gameInfo.active
+            ? "Select a card, then a destination. Click the stock to draw or recycle."
+            : "View Results to review your game."}
       </p>
       {error && <p role="alert">{error}</p>}
       <CardRow>

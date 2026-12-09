@@ -2,6 +2,7 @@
 "use strict";
 
 import Joi from "joi";
+import { gameOutcome } from "../../../shared/endgame.js";
 import {
   initialState,
   validateMove,
@@ -105,6 +106,12 @@ export default (app) => {
         const state = game.state.toJSON();
         let results = filterGameForProfile(game);
         results.drawCount = game.drawCount;
+        results.endgame = gameOutcome(state, game.drawCount);
+        results.canPlay = Boolean(
+          game.active &&
+          req.session?.user &&
+          String(game.owner) === String(req.session.user._id),
+        );
         results.start = new Date(game.start).getTime();
         results.end = game.end ? new Date(game.end).getTime() : null;
         results.cards_remaining =
@@ -172,12 +179,10 @@ export default (app) => {
         const state = await replayGame(game, moves, number);
         return res.send({ state, move: number, totalMoves: moves.length });
       } catch {
-        return res
-          .status(409)
-          .send({
-            error:
-              "This game does not have enough consistent saved history for an accurate replay.",
-          });
+        return res.status(409).send({
+          error:
+            "This game does not have enough consistent saved history for an accurate replay.",
+        });
       }
     } catch (err) {
       console.error("Game.replay failed:", err.message);
@@ -259,10 +264,13 @@ export default (app) => {
       // Persist state and history together in one atomic MongoDB document update.
       const entry = new Move({ ...move, user: game.owner, game: game._id });
       await entry.validate();
+      const outcome = gameOutcome(state, game.drawCount);
+      const completion =
+        outcome === "won" ? { active: false, won: true, end: new Date() } : {};
       const updated = await Game.findOneAndUpdate(
-        { _id: game._id, moves: game.moves },
+        { _id: game._id, moves: game.moves, active: true },
         {
-          $set: { state },
+          $set: { state, ...completion },
           $inc: { moves: 1 },
           $push: { history: entry.toObject() },
         },
@@ -272,10 +280,56 @@ export default (app) => {
         return res
           .status(409)
           .send({ error: "Game changed; reload and try again" });
-      return res.send({ state: updated.state, moves: updated.moves });
+      return res.send({
+        state: updated.state,
+        moves: updated.moves,
+        active: updated.active ?? outcome !== "won",
+        won: updated.won ?? outcome === "won",
+        end: updated.end || null,
+        endgame: outcome,
+        canPlay: updated.active ?? outcome !== "won",
+      });
     } catch (err) {
       console.error("Game.move failure:", err);
       return res.status(500).send({ error: "failure saving move" });
+    }
+  });
+
+  app.post("/v1/game/:id/end", async (req, res) => {
+    if (!req.session.user)
+      return res.status(401).send({ error: "unauthorized" });
+    if (!mongoose.isValidObjectId(req.params.id))
+      return res.status(404).send({ error: "unknown game" });
+    try {
+      const game = await Game.findById(req.params.id);
+      if (!game) return res.status(404).send({ error: "unknown game" });
+      if (String(game.owner) !== String(req.session.user._id))
+        return res.status(403).send({ error: "not the game owner" });
+      if (!game.active)
+        return res.send({ active: false, won: game.won, end: game.end });
+      const outcome = gameOutcome(game.state, game.drawCount);
+      if (outcome === "playing")
+        return res.status(409).send({
+          error: "A card can still reach a foundation. Keep playing.",
+        });
+      const updated = await Game.findOneAndUpdate(
+        { _id: game._id, moves: game.moves, active: true },
+        { $set: { active: false, won: outcome === "won", end: new Date() } },
+        { new: true, runValidators: true },
+      );
+      if (!updated)
+        return res
+          .status(409)
+          .send({ error: "Game changed; reload and try again" });
+      return res.send({
+        active: updated.active,
+        won: updated.won,
+        end: updated.end,
+      });
+    } catch {
+      return res
+        .status(500)
+        .send({ error: "Unable to end game. Please try again." });
     }
   });
 

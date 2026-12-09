@@ -125,3 +125,10 @@ Every card is sent separately to the existing authenticated move API, validated
 on the server, and saved atomically with its history entry. It stops when no
 eligible move remains or a request fails. Drawing and tableau rearrangements
 remain manual.
+
+End-of-game detection checks exposed tableau tops and all discard tops reachable
+through drawing and recycling in the selected draw mode. It may ignore tableau
+rearrangements. Players can keep playing or confirm ending a blocked game; the
+server rechecks availability and ownership before saving the end time. The final
+winning move atomically records all four completed foundations, the win, end
+time, and move history. Finished boards remain available through Results.

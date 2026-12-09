@@ -34,10 +34,11 @@ export const Card = ({
     role={readOnly ? undefined : "button"}
     tabIndex={readOnly ? undefined : disabled ? -1 : 0}
     aria-pressed={selected}
+    aria-disabled={readOnly ? undefined : Boolean(disabled)}
     draggable={!readOnly && !disabled && card.up}
-    onClick={readOnly ? undefined : onClick}
+    onClick={readOnly || disabled ? undefined : onClick}
     onKeyDown={
-      readOnly
+      readOnly || disabled
         ? undefined
         : (ev) => {
             if (ev.key === "Enter" || ev.key === " ") {
@@ -76,27 +77,28 @@ export const Pile = ({
     aria-label={name}
     onClick={(ev) => {
       ev.stopPropagation();
-      onClick(-1);
+      if (!disabled) onClick(-1);
     }}
     onDragOver={(ev) => {
       ev.preventDefault();
-      ev.dataTransfer.dropEffect = "move";
+      ev.dataTransfer.dropEffect = disabled ? "none" : "move";
     }}
     onDrop={(ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      onDrop();
+      if (!disabled) onDrop();
     }}
   >
     <div
       role="button"
+      aria-disabled={Boolean(disabled)}
       aria-label={`${name}${cards.length ? "" : " (empty)"}`}
       tabIndex={disabled ? -1 : 0}
       onKeyDown={(ev) => {
         if (ev.key === "Enter" || ev.key === " ") {
           ev.preventDefault();
           ev.stopPropagation();
-          onClick(-1);
+          if (!disabled) onClick(-1);
         }
       }}
       style={{
