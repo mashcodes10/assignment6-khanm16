@@ -46,7 +46,7 @@ certbot.timer renews it and a deployment hook reloads Nginx after renewal.
 
 ## Verification
 
-Production build and all sixteen unit tests pass. Webpack reports three bundle-size
+Production build and all eighteen unit tests pass. Webpack reports three bundle-size
 performance warnings; these are build-time warnings, not browser console errors.
 Public HTTPS tests passed: health endpoint, registration, login, Secure/HttpOnly/
 SameSite cookies, Draw 3, saved move history, reload persistence, invalid move
@@ -71,3 +71,10 @@ Move replay was verified through the live API for existing and new games: every
 snapshot matches the rule engine and leaves the saved game unchanged. Browser
 checks passed for clickable moves, previous/next navigation, initial deals,
 read-only cards, and closing replay, with no console errors or warnings.
+
+GitHub OAuth is configured for GrahamCard Solitaire, with its secret held in the
+server's private `.env`. Live Chrome checks passed for canceled authorization,
+automatic profile creation from GitHub, logout, and repeat login to the same
+account. Live API checks passed for forged callback rejection and unchanged
+native login/session/logout behavior. Unit tests cover PKCE, single-use state,
+account collisions, token exchange failures, and password-free GitHub accounts.

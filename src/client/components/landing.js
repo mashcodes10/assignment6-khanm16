@@ -36,6 +36,11 @@ export const Landing = () => (
     <ul>
       <li>Native account registration and login.</li>
       <li>
+        Register or log in with Continue with GitHub. Your GitHub profile is
+        imported automatically; log out and sign in again to check your saved
+        account.
+      </li>
+      <li>
         Edit your name and city from your profile; check the saved profile and
         header.
       </li>
@@ -57,8 +62,8 @@ export const Landing = () => (
       </li>
     </ul>
     <p>
-      Additional Assignment 6 features are still in development: GitHub login,
-      autocomplete, end-of-game recognition, and undo/redo.
+      Additional Assignment 6 features are still in development: autocomplete,
+      end-of-game recognition, and undo/redo.
     </p>
   </LandingBase>
 );
