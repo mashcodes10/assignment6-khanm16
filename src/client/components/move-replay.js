@@ -1,31 +1,8 @@
-import { useEffect, useState } from "preact/hooks";
-import { Card, pileLabel } from "./pile.js";
+/* Copyright G. Hemingway, @2026 - All rights reserved */
+"use strict";
 
-// Read-only snapshot: tableau piles fan out, other piles show their top card.
-const SnapshotPile = ({ name, cards, fan = false, emptyMark = "" }) => {
-  const shown = fan ? cards : cards.slice(-1);
-  return (
-    <div
-      className="pile"
-      role="group"
-      aria-label={`${pileLabel(name)}: ${cards.length} card${cards.length === 1 ? "" : "s"}`}
-    >
-      {shown.length ? (
-        shown.map((card, i) => (
-          <Card
-            key={card.up ? `${card.suit}:${card.value}` : `hidden:${i}`}
-            card={card}
-            offset={i === 0 ? undefined : shown[i - 1].up ? "up" : "down"}
-          />
-        ))
-      ) : (
-        <div className="slot" aria-hidden="true">
-          {emptyMark}
-        </div>
-      )}
-    </div>
-  );
-};
+import { useEffect, useState } from "preact/hooks";
+import { StaticPile } from "./pile.js";
 
 export const MoveReplay = ({ gameId, move, totalMoves, onSelect }) => {
   const [state, setState] = useState(null);
@@ -96,7 +73,7 @@ export const MoveReplay = ({ gameId, move, totalMoves, onSelect }) => {
           <div className="board sm">
             <div className="board-row">
               {[1, 2, 3, 4].map((i) => (
-                <SnapshotPile
+                <StaticPile
                   key={i}
                   name={`stack${i}`}
                   cards={state[`stack${i}`]}
@@ -104,12 +81,12 @@ export const MoveReplay = ({ gameId, move, totalMoves, onSelect }) => {
                 />
               ))}
               <div className="spacer" />
-              <SnapshotPile name="draw" cards={state.draw} />
-              <SnapshotPile name="discard" cards={state.discard} />
+              <StaticPile name="draw" cards={state.draw} />
+              <StaticPile name="discard" cards={state.discard} />
             </div>
             <div className="board-row">
               {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-                <SnapshotPile
+                <StaticPile
                   key={i}
                   name={`pile${i}`}
                   cards={state[`pile${i}`]}

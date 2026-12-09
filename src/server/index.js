@@ -3,7 +3,6 @@
 
 import path from "node:path";
 import express from "express";
-import bodyParser from "body-parser";
 import logger from "morgan";
 import session from "express-session";
 import mongoose from "mongoose";
@@ -65,8 +64,8 @@ const setupServer = async () => {
   });
   app.use(app.store);
   // Finish with the body parser
-  app.use(bodyParser.urlencoded({ extended: true }));
-  app.use(bodyParser.json());
+  app.use(express.urlencoded({ extended: true }));
+  app.use(express.json());
 
   try {
     // Connect to MongoDB

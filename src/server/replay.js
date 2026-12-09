@@ -1,16 +1,13 @@
-import { validateMove } from "./solitare.js";
+/* Copyright G. Hemingway, @2026 - All rights reserved */
+"use strict";
 
-const piles = [
-  ...Array.from({ length: 7 }, (_, index) => `pile${index + 1}`),
-  ...Array.from({ length: 4 }, (_, index) => `stack${index + 1}`),
-  "draw",
-  "discard",
-];
+import { PILES } from "../shared/rules.js";
+import { validateMove } from "./solitare.js";
 
 // Normalize MongoDB subdocuments and numeric/string ranks to the same format.
 const copyBoard = (board) =>
   Object.fromEntries(
-    piles.map((name) => {
+    PILES.map((name) => {
       if (!Array.isArray(board?.[name])) throw new Error("Incomplete board");
       return [
         name,

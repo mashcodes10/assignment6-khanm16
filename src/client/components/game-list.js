@@ -27,7 +27,6 @@ export const GameList = ({ games }) => {
               <th scope="col">Started</th>
               <th scope="col">Moves</th>
               <th scope="col">Mode</th>
-              <th scope="col">Score</th>
               <th scope="col">
                 <span className="visually-hidden">Actions</span>
               </th>
@@ -42,7 +41,6 @@ export const GameList = ({ games }) => {
                 <td>{when(game)}</td>
                 <td>{game.moves}</td>
                 <td>{mode(game)}</td>
-                <td>{game.score ?? 0}</td>
                 <td style={{ textAlign: "right" }}>
                   {game.active && (
                     <>

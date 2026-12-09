@@ -26,50 +26,20 @@ const defaultUser = {
   games: [],
 };
 
-/***
- *
- * @param user
- * @param children
- * @returns {JSX.Element|*}
- * @constructor
- */
+const toProfile = (username) => (
+  <Navigate to={`/profile/${username}`} replace={true} />
+);
+
+// Pages that need a signed-in user send everyone else to the login page.
 const ReqUser = ({ user, children }) =>
-  !user || user.username === "" ? (
-    <Navigate to={"/login"} replace={true} />
-  ) : (
-    children
-  );
+  user.username ? children : <Navigate to="/login" replace={true} />;
 
-/***
- * Is the user logged in or not
- * @param loggedIn
- * @param username
- * @returns {JSX.Element}
- * @constructor
- */
-const CheckRegister = ({ loggedIn, username }) =>
-  loggedIn ? (
-    <Navigate to={`/profile/${username}`} replace={true} />
-  ) : (
-    <Register />
-  );
-
-/***
- * Main application entry point
- * @returns {JSX.Element}
- * @constructor
- */
 const MyApp = () => {
-  // If the user has logged in, grab info from sessionStorage
+  // The signed-in user's profile is kept in localStorage across reloads.
   const data = localStorage.getItem("user");
-  let [state, setState] = useState(data ? JSON.parse(data) : defaultUser);
+  const [state, setState] = useState(data ? JSON.parse(data) : defaultUser);
 
-  // Helper to check if the user is logged in or not
-  const loggedIn = () => {
-    return state.username && state.primary_email;
-  };
-
-  // Helper to manage what happens when the user logs in
+  // Load the user's profile after they sign in or edit it.
   const logIn = useCallback(async (username) => {
     const response = await fetch(`/v1/user/${encodeURIComponent(username)}`, {
       cache: "no-store",
@@ -81,11 +51,8 @@ const MyApp = () => {
     return user;
   }, []);
 
-  // Helper for when a user logs out
   const logOut = useCallback(() => {
-    // Wipe localStorage
     localStorage.removeItem("user");
-    // Reset user state
     setState(defaultUser);
   }, []);
 
@@ -96,21 +63,13 @@ const MyApp = () => {
       <Routes>
         <Route
           index
-          element={
-            state.username ? (
-              <Navigate to={`/profile/${state.username}`} replace={true} />
-            ) : (
-              <Landing logIn={logIn} />
-            )
-          }
+          element={state.username ? toProfile(state.username) : <Landing />}
         />
         <Route path="/login" element={<Login logIn={logIn} />} />
         <Route path="/logout" element={<Logout logOut={logOut} />} />
         <Route
           path="/register"
-          element={
-            <CheckRegister loggedIn={loggedIn()} username={state.username} />
-          }
+          element={state.username ? toProfile(state.username) : <Register />}
         />
         <Route
           path="/profile/:username"
@@ -128,7 +87,7 @@ const MyApp = () => {
           path="/start"
           element={<ReqUser user={state}>{shell(<Start />)}</ReqUser>}
         />
-        <Route path="/game/:id" element={shell(<Game user={state} />)} />
+        <Route path="/game/:id" element={shell(<Game />)} />
         <Route path="/results/:id" element={shell(<Results user={state} />)} />
       </Routes>
     </BrowserRouter>

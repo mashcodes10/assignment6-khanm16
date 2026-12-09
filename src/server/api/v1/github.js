@@ -1,3 +1,6 @@
+/* Copyright G. Hemingway, @2026 - All rights reserved */
+"use strict";
+
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 

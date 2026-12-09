@@ -1,3 +1,8 @@
+/* Copyright G. Hemingway, @2026 - All rights reserved */
+"use strict";
+
+import { toMillis as timestamp } from "../shared/format.js";
+
 // Merge legacy Move documents with the game's embedded history without showing
 // a migrated move twice. Equal timestamps retain their original order.
 export const prepareMoveHistory = (game, legacyMoves = []) => {
@@ -16,11 +21,6 @@ export const prepareMoveHistory = (game, legacyMoves = []) => {
       moves.push(move);
     }
   }
-  const timestamp = (date) => {
-    if (date === null || date === undefined) return null;
-    const value = new Date(date).getTime();
-    return Number.isFinite(value) ? value : null;
-  };
   moves.sort(
     (a, b) => (timestamp(a.date) ?? Infinity) - (timestamp(b.date) ?? Infinity),
   );

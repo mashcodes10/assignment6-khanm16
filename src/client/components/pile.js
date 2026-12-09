@@ -1,7 +1,11 @@
+/* Copyright G. Hemingway, @2026 - All rights reserved */
+"use strict";
+
+import { isRed } from "../../shared/rules.js";
+import { cardName, plural } from "../../shared/format.js";
+
 const SUITS = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
 const RANKS = { ace: "A", jack: "J", queen: "Q", king: "K" };
-
-export const cardName = (card) => `${card.value} of ${card.suit}`;
 
 const pileNames = {
   draw: "Stock",
@@ -31,11 +35,7 @@ export const Card = ({
 }) => {
   const classes = [
     "card",
-    card.up
-      ? ["hearts", "diamonds"].includes(card.suit)
-        ? "red"
-        : ""
-      : "down",
+    card.up ? (isRed(card) ? "red" : "") : "down",
     offset === "down" ? "ad" : offset === "up" ? "au" : "",
   ]
     .filter(Boolean)
@@ -129,7 +129,7 @@ export const Pile = ({
             disabled={disabled}
             label={
               name === "draw"
-                ? `Stock, ${cards.length} card${cards.length === 1 ? "" : "s"}. Draw`
+                ? `Stock, ${plural(cards.length, "card")}. Draw`
                 : card.up
                   ? `${cardName(card)}, ${label}`
                   : undefined
@@ -156,6 +156,35 @@ export const Pile = ({
         >
           <span aria-hidden="true">{emptyMark}</span>
         </button>
+      )}
+    </div>
+  );
+};
+
+// A read-only pile (replays and the landing demo): tableau piles fan out,
+// other piles show only their top card.
+export const StaticPile = ({ name, cards, fan = false, emptyMark = "" }) => {
+  const shown = fan ? cards : cards.slice(-1);
+  return (
+    <div
+      className="pile"
+      role={name ? "group" : undefined}
+      aria-label={
+        name ? `${pileLabel(name)}: ${plural(cards.length, "card")}` : undefined
+      }
+    >
+      {shown.length ? (
+        shown.map((card, i) => (
+          <Card
+            key={card.up ? `${card.suit}:${card.value}` : `hidden:${i}`}
+            card={card}
+            offset={i === 0 ? undefined : shown[i - 1].up ? "up" : "down"}
+          />
+        ))
+      ) : (
+        <div className="slot" aria-hidden="true">
+          {emptyMark}
+        </div>
       )}
     </div>
   );

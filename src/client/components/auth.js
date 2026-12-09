@@ -1,3 +1,6 @@
+/* Copyright G. Hemingway, @2026 - All rights reserved */
+"use strict";
+
 import { Brand } from "./shell.js";
 import { Card } from "./pile.js";
 
@@ -7,7 +10,36 @@ const fanCards = [
   { suit: "diamonds", value: "7", up: true },
 ];
 
-export const Fan = () => (
+/** A labelled text input with an optional hint underneath. */
+export const Field = ({
+  id,
+  label,
+  value,
+  onChange,
+  type = "text",
+  hint,
+  ...rest
+}) => (
+  <div className="field">
+    <label htmlFor={id}>{label}</label>
+    <input
+      id={id}
+      name={id}
+      type={type}
+      value={value}
+      onInput={onChange}
+      aria-describedby={hint ? `${id}-hint` : undefined}
+      {...rest}
+    />
+    {hint && (
+      <span id={`${id}-hint`} className="muted small">
+        {hint}
+      </span>
+    )}
+  </div>
+);
+
+const Fan = () => (
   <div className="fan" aria-hidden="true">
     {fanCards.map((card) => (
       <Card key={card.suit} card={card} />
@@ -15,7 +47,7 @@ export const Fan = () => (
   </div>
 );
 
-export const Features = () => (
+const Features = () => (
   <div className="features">
     <div>
       <b>Draw 1 or Draw 3</b>

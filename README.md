@@ -1,6 +1,6 @@
 # Klondike Solitaire
 
-A web-based Klondike Solitaire app built with React, Express, and MongoDB for CS 4288.
+A web-based Klondike Solitaire app built with Preact, Express, and MongoDB for CS 4288.
 
 **Play:** [solitaire.mashiurkhan.com](https://solitaire.mashiurkhan.com)
 
@@ -83,11 +83,11 @@ dedicated test database.
 
 | Path                     | Contents                                                 |
 | ------------------------ | -------------------------------------------------------- |
-| `src/client/`            | React pages, card interactions, and styles               |
+| `src/client/`            | Preact pages, card interactions, and styles              |
 | `src/server/api/`        | User, session, and game REST endpoints                   |
 | `src/server/models/`     | MongoDB schemas                                          |
 | `src/server/solitare.js` | Dealing and Klondike move validation                     |
-| `src/shared/`            | Shared input validation                                  |
+| `src/shared/`            | Rules, autocomplete, endgame, formatting, validation     |
 | `test/`                  | Unit, API, and integration tests                         |
 | `deploy/`                | Nginx configuration, backup script, and deployment notes |
 
@@ -149,14 +149,14 @@ undone moves. A monotonic revision guards all game writes against stale updates.
 
 ### Client build and presentation
 
-The client uses Preact's compatibility runtime, a small History API router
+The client uses Preact directly (hooks from `preact/hooks`, JSX compiled
+against `preact/jsx-runtime`), a small History API router
 (`src/client/router.js`, replacing React Router), and one stylesheet,
-`src/client/base.css`. Webpack aliases the existing React
-component imports to Preact. Babel targets Chrome 110 and later. The production
-build is one self-contained `public/main.js`, served at `/main.js`; no
-application JavaScript is moved into CDN scripts or hidden chunks. The current
-measured size is 91,565 bytes (27,270 bytes gzipped), down from 396,970 bytes
-before optimization.
+`src/client/base.css`. Babel targets Chrome 110 and later. The production build
+is one `public/main.js`, served at `/main.js`, plus the minified stylesheet
+`public/main.css`; no application JavaScript is moved into CDN scripts or
+hidden chunks. The current measured size of `main.js` is 57,617 bytes (19,267
+bytes gzipped), down from 396,970 bytes before optimization.
 The interface uses the "Sage" design: a sidebar on desktop, a top bar and
 bottom tab bar on phones, cards drawn in CSS (no image requests), a full
 7-column board that fits a 390px-wide phone, visible keyboard focus, and an

@@ -1,6 +1,7 @@
-const rank = (card) =>
-  ({ ace: 1, jack: 11, queen: 12, king: 13 })[card?.value] ||
-  Number(card?.value);
+/* Copyright G. Hemingway, @2026 - All rights reserved */
+"use strict";
+
+import { fitsFoundation } from "./rules.js";
 
 // Only exposed tableau cards are candidates; drawing and rearranging stay manual.
 export const nextFoundationMove = (state) => {
@@ -10,12 +11,7 @@ export const nextFoundationMove = (state) => {
     if (!card?.up) continue;
     for (let stack = 1; stack <= 4; stack++) {
       const dst = `stack${stack}`;
-      const top = state[dst]?.at(-1);
-      if (
-        top
-          ? top.suit === card.suit && rank(card) === rank(top) + 1
-          : rank(card) === 1
-      )
+      if (fitsFoundation(card, state[dst]?.at(-1)))
         return { src, dst, cards: [{ suit: card.suit, value: card.value }] };
     }
   }

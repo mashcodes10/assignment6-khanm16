@@ -1,13 +1,11 @@
 {
   "name": "assignment5",
   "version": "1.0.0",
-  "description": "Assignment 5",
-  "main": "/src/server/index.js",
+  "description": "Klondike Solitaire web app (CS 4288 Assignment 6)",
+  "main": "src/server/index.js",
   "type": "module",
   "dependencies": {
-    "body-parser": "^2.2.0",
     "connect-redis": "^10.0.0",
-    "css-loader": "^7.1.5",
     "express": "^5.1.0",
     "express-session": "^1.17.1",
     "joi": "^18.0.1",
@@ -15,10 +13,7 @@
     "morgan": "^1.10.0",
     "preact": "11.3.0",
     "redis": "^6.3.1",
-    "serve-favicon": "^2.5.0",
-    "simple-env-config": "^1.0.1",
-    "webpack": "^5.61.0",
-    "webpack-cli": "^7.3.1"
+    "simple-env-config": "^1.0.1"
   },
   "scripts": {
     "build": "webpack",
@@ -35,13 +30,13 @@
     "@babel/preset-react": "^8.0.1",
     "babel-loader": "^10.0.0",
     "cross-env": "^10.1.0",
+    "css-loader": "^7.1.5",
     "css-minimizer-webpack-plugin": "^8.0.0",
     "mini-css-extract-plugin": "^2.10.2",
     "prettier": "^3.6.2",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "react-router": "7.18.7",
     "should": "^13.2.3",
-    "superagent": "^10.2.3"
+    "superagent": "^10.2.3",
+    "webpack": "^5.113.0",
+    "webpack-cli": "^7.3.3"
   }
 }

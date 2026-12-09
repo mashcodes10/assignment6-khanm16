@@ -20,7 +20,6 @@ export default (app) => {
    * @return { 200, {username, primary_email} }
    */
   app.post("/v1/session", async (req, res) => {
-    // Validate incoming request has username and password, if not return 400:'username and password are required'
     try {
       const data = await loginSchema.validateAsync(req.body, {
         stripUnknown: true,
@@ -29,18 +28,16 @@ export default (app) => {
       try {
         let user = await User.findOne({ username: data.username });
         if (!user) res.status(401).send({ error: "unauthorized" });
-        else if (await user.authenticate(data.password)) {
+        else if (user.authenticate(data.password)) {
           // Regenerate session when signing in to prevent fixation
           req.session.regenerate(() => {
-            req.session.user = user;
-            // If a match, return 201:{ username, primary_email }
+            req.session.user = { _id: user._id, username: user.username };
             res.status(200).send({
               username: user.username,
               primary_email: user.primary_email,
             });
           });
         } else {
-          // If not a match, return 401:unauthorized
           res.status(401).send({ error: "unauthorized" });
         }
       } catch (err) {

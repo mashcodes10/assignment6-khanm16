@@ -4,36 +4,8 @@
 import { useState } from "preact/hooks";
 import { NavLink } from "../router.js";
 import { GitHubLogin } from "./github-login.js";
-import { AuthLayout } from "./auth.js";
+import { AuthLayout, Field } from "./auth.js";
 import { validPassword, validUsername } from "../../shared/index.js";
-
-const Field = ({
-  id,
-  label,
-  value,
-  onChange,
-  type = "text",
-  hint,
-  ...rest
-}) => (
-  <div className="field">
-    <label htmlFor={id}>{label}</label>
-    <input
-      id={id}
-      name={id}
-      type={type}
-      value={value}
-      onInput={onChange}
-      aria-describedby={hint ? `${id}-hint` : undefined}
-      {...rest}
-    />
-    {hint && (
-      <span id={`${id}-hint`} className="muted small">
-        {hint}
-      </span>
-    )}
-  </div>
-);
 
 export const Register = () => {
   const [state, setState] = useState({
@@ -91,7 +63,7 @@ export const Register = () => {
       intro="One account keeps every game, so you can stop mid-hand and pick it up anywhere."
     >
       {done ? (
-        <div className="stack" id="notification">
+        <div className="stack">
           <h2>Account created</h2>
           <p role="status">{done}</p>
           <NavLink to="/login" className="btn block">
@@ -153,12 +125,7 @@ export const Register = () => {
             onChange={onChange}
             autoComplete="address-level2"
           />
-          <button
-            id="submitBtn"
-            type="submit"
-            className="btn secondary block"
-            disabled={busy}
-          >
+          <button type="submit" className="btn secondary block" disabled={busy}>
             {busy ? "Creating account…" : "Create account"}
           </button>
           <p className="muted small">

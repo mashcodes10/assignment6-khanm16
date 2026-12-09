@@ -1,29 +1,16 @@
+/* Copyright G. Hemingway, @2026 - All rights reserved */
+"use strict";
+
 import { useEffect, useState } from "preact/hooks";
 import { NavLink, useNavigate } from "../router.js";
 import { displayName, initials } from "./shell.js";
+import { Field } from "./auth.js";
 
 const fields = [
   { name: "first_name", label: "First name", autocomplete: "given-name" },
   { name: "last_name", label: "Last name", autocomplete: "family-name" },
   { name: "city", label: "City", autocomplete: "address-level2" },
 ];
-
-const Input = ({ name, label, autocomplete, values, setValues, disabled }) => (
-  <div className="field">
-    <label htmlFor={name}>{label}</label>
-    <input
-      id={name}
-      name={name}
-      autoComplete={autocomplete}
-      value={values[name]}
-      maxLength={100}
-      pattern="[^<>]*"
-      title="Use plain text without angle brackets."
-      disabled={disabled}
-      onInput={(event) => setValues({ ...values, [name]: event.target.value })}
-    />
-  </div>
-);
 
 export const EditProfile = ({ username, onSaved }) => {
   const navigate = useNavigate();
@@ -95,6 +82,23 @@ export const EditProfile = ({ username, onSaved }) => {
 
   const disabled = loading || saving;
   const preview = { ...values, username };
+  const [firstName, lastName, city] = fields.map(
+    ({ name, label, autocomplete }) => (
+      <Field
+        id={name}
+        label={label}
+        autoComplete={autocomplete}
+        value={values[name]}
+        onChange={(event) =>
+          setValues((current) => ({ ...current, [name]: event.target.value }))
+        }
+        maxLength={100}
+        pattern="[^<>]*"
+        title="Use plain text without angle brackets."
+        disabled={disabled}
+      />
+    ),
+  );
 
   return (
     <section className="stack" aria-busy={disabled} style={{ gap: 24 }}>
@@ -111,25 +115,10 @@ export const EditProfile = ({ username, onSaved }) => {
       <div className="edit-grid">
         <form className="panel stack" onSubmit={save}>
           <div className="row2">
-            <Input
-              {...fields[0]}
-              values={values}
-              setValues={setValues}
-              disabled={disabled}
-            />
-            <Input
-              {...fields[1]}
-              values={values}
-              setValues={setValues}
-              disabled={disabled}
-            />
+            {firstName}
+            {lastName}
           </div>
-          <Input
-            {...fields[2]}
-            values={values}
-            setValues={setValues}
-            disabled={disabled}
-          />
+          {city}
           <p className="muted small">
             Plain text, up to 100 characters each. Your username and email can’t
             be changed here.

@@ -482,15 +482,6 @@ input {
   color: var(--accent);
   font-weight: 700;
 }
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(27, 42, 35, 0.35);
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  z-index: 10;
-}
 
 /* Page heads, stats, tables */
 .page-head {

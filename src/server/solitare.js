@@ -1,10 +1,10 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import { placementError, routeError } from "../shared/rules.js";
+import { PILES, placementError, routeError } from "../shared/rules.js";
 
-export const shuffleCards = (includeJokers = false) => {
-  /* Return an array of 52 cards (if jokers is false, 54 otherwise). Carefully follow the instructions in the README */
+// A freshly shuffled 52-card deck.
+export const shuffleCards = () => {
   let cards = [];
   ["spades", "clubs", "hearts", "diamonds"].forEach((suit) => {
     ["ace", 2, 3, 4, 5, 6, 7, 8, 9, 10, "jack", "queen", "king"].forEach(
@@ -13,10 +13,6 @@ export const shuffleCards = (includeJokers = false) => {
       },
     );
   });
-  // Add in jokers here
-  if (includeJokers) {
-    /*...*/
-  }
   // Now shuffle
   let deck = [];
   while (cards.length > 0) {
@@ -29,25 +25,9 @@ export const shuffleCards = (includeJokers = false) => {
 };
 
 export const initialState = () => {
-  /* Use the above function.  Generate and return an initial state for a game */
-  let state = {
-    pile1: [],
-    pile2: [],
-    pile3: [],
-    pile4: [],
-    pile5: [],
-    pile6: [],
-    pile7: [],
-    stack1: [],
-    stack2: [],
-    stack3: [],
-    stack4: [],
-    draw: [],
-    discard: [],
-  };
-
-  // Get the shuffled deck and distribute it to the players
-  const deck = shuffleCards(false);
+  // Deal a shuffled deck: pile N gets N cards with only the top one face up.
+  const state = Object.fromEntries(PILES.map((name) => [name, []]));
+  const deck = shuffleCards();
   // Setup the piles
   for (let i = 1; i <= 7; ++i) {
     let card = deck.splice(0, 1)[0];
@@ -77,34 +57,23 @@ export const filterGameForProfile = (game) => ({
   start: game.start,
   end: game.end,
   moves: game.moves,
-  winner: game.winner,
-});
-
-export const filterMoveForResults = (move) => ({
-  ...(typeof move.toObject === "function" ? move.toObject() : move),
 });
 
 // State arrays run from the bottom of each pile to its exposed top.
 export const validateMove = async (currentState, move, drawCount = 1) => {
-  const names = [
-    ...Array.from({ length: 7 }, (_, i) => `pile${i + 1}`),
-    ...Array.from({ length: 4 }, (_, i) => `stack${i + 1}`),
-    "draw",
-    "discard",
-  ];
   const fail = (message) => {
     throw new Error(message);
   };
   if (
     !move ||
-    !names.includes(move.src) ||
-    !names.includes(move.dst) ||
+    !PILES.includes(move.src) ||
+    !PILES.includes(move.dst) ||
     move.src === move.dst ||
     !Array.isArray(move.cards)
   )
     fail("Invalid move request");
   const state = Object.fromEntries(
-    names.map((name) => [
+    PILES.map((name) => [
       name,
       currentState[name].map((card) => ({
         suit: card.suit,

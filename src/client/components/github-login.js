@@ -1,3 +1,6 @@
+/* Copyright G. Hemingway, @2026 - All rights reserved */
+"use strict";
+
 import { useEffect, useState } from "preact/hooks";
 
 export const GitHubIcon = () => (

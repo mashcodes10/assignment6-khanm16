@@ -1,16 +1,12 @@
-import { nextFoundationMove } from "./autocomplete.js";
+/* Copyright G. Hemingway, @2026 - All rights reserved */
+"use strict";
 
-const rank = (card) =>
-  ({ ace: 1, jack: 11, queen: 12, king: 13 })[card?.value] ||
-  Number(card?.value);
+import { nextFoundationMove } from "./autocomplete.js";
+import { fitsFoundation } from "./rules.js";
+
 const canBuild = (state, card) =>
   card &&
-  [1, 2, 3, 4].some((i) => {
-    const top = state[`stack${i}`].at(-1);
-    return top
-      ? top.suit === card.suit && rank(card) === rank(top) + 1
-      : rank(card) === 1;
-  });
+  [1, 2, 3, 4].some((i) => fitsFoundation(card, state[`stack${i}`].at(-1)));
 
 // Check every waste top reachable by drawing and recycling, respecting Draw 3.
 // Tableau rearrangements and moving foundation cards back are intentionally ignored.

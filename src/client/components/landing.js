@@ -3,7 +3,7 @@
 
 import { NavLink } from "../router.js";
 import { Brand } from "./shell.js";
-import { Card } from "./pile.js";
+import { Card, StaticPile } from "./pile.js";
 import { GitHubIcon, useGitHubEnabled } from "./github-login.js";
 
 // Sample cards for the decorative table. "x" is face-down.
@@ -28,42 +28,24 @@ const TABLEAU = [
 ].map((pile) => pile.split(" ").map(parse));
 const FOUNDATIONS = ["2h", "As", "", ""];
 
-const Stack = ({ cards }) => (
-  <div className="pile">
-    {cards.map((card, i) => (
-      <Card
-        key={i}
-        card={card}
-        offset={i === 0 ? undefined : cards[i - 1].up ? "up" : "down"}
-      />
-    ))}
-  </div>
-);
-
-const Slot = ({ mark = "" }) => (
-  <div className="pile">
-    <div className="slot">{mark}</div>
-  </div>
-);
-
 const DemoTable = () => (
   <div className="demo-table" aria-hidden="true">
     <div className="board">
       <div className="board-row">
         {FOUNDATIONS.map((code, i) =>
           code ? (
-            <Stack key={i} cards={[parse(code)]} />
+            <StaticPile key={i} cards={[parse(code)]} />
           ) : (
-            <Slot key={i} mark="A" />
+            <StaticPile key={i} cards={[]} emptyMark="A" />
           ),
         )}
         <div className="spacer" />
-        <Stack cards={[{ up: false }]} />
-        <Stack cards={[parse("8d")]} />
+        <StaticPile cards={[{ up: false }]} />
+        <StaticPile cards={[parse("8d")]} />
       </div>
       <div className="board-row">
         {TABLEAU.map((cards, i) => (
-          <Stack key={i} cards={cards} />
+          <StaticPile key={i} cards={cards} fan />
         ))}
       </div>
     </div>

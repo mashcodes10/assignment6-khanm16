@@ -11,9 +11,9 @@ import { gameOutcome } from "../../../shared/endgame.js";
 import {
   initialState,
   validateMove,
-  shuffleCards,
   filterGameForProfile,
 } from "../../solitare.js";
+import { PILES } from "../../../shared/rules.js";
 import { prepareMoveHistory } from "../../results.js";
 import { replayGame } from "../../replay.js";
 import { publicBoard } from "../../public-board.js";
@@ -26,8 +26,31 @@ const newGameSchema = Joi.object({
   draw: Joi.any(),
 });
 
+const pileName = Joi.string()
+  .valid(...PILES)
+  .required();
+
+// Routes that change a game first require a session and a well-formed id.
+const requireSessionAndId = (req, res, next) => {
+  if (!req.session.user) return res.status(401).send({ error: "unauthorized" });
+  if (!mongoose.isValidObjectId(req.params.id))
+    return res.status(404).send({ error: "unknown game" });
+  next();
+};
+
 export default (app) => {
   const Game = mongoose.model("Game");
+
+  // The requested game if the signed-in user owns it; otherwise sends the
+  // 404 or 403 response and returns null.
+  const findOwnedGame = async (req, res) => {
+    const game = await Game.findById(req.params.id);
+    if (!game) res.status(404).send({ error: "unknown game" });
+    else if (String(game.owner) !== String(req.session.user._id))
+      res.status(403).send({ error: "not the game owner" });
+    else return game;
+    return null;
+  };
   const Move = mongoose.model("Move");
   const User = mongoose.model("User");
 
@@ -52,26 +75,13 @@ export default (app) => {
       let newGame = {
         owner: req.session.user._id,
         active: true,
-        cards_remaining: 52,
         color: data.color,
         game: data.game,
         score: 0,
         start: Date.now(),
-        winner: "",
-        state: [],
+        drawCount: data.draw === "Draw 3" ? 3 : 1,
+        state: initialState(),
       };
-      switch (data.draw) {
-        case "Draw 1":
-          newGame.drawCount = 1;
-          break;
-        case "Draw 3":
-          newGame.drawCount = 3;
-          break;
-        default:
-          newGame.drawCount = 1;
-      }
-      // Generate a new initial game state
-      newGame.state = initialState();
       newGame.initialState = newGame.state;
       let game = new Game(newGame);
       try {
@@ -201,28 +211,10 @@ export default (app) => {
     }
   });
 
-  app.put("/v1/game/:id", async (req, res) => {
-    if (!req.session.user)
-      return res.status(401).send({ error: "unauthorized" });
-    if (!mongoose.isValidObjectId(req.params.id))
-      return res.status(404).send({ error: "unknown game" });
+  app.put("/v1/game/:id", requireSessionAndId, async (req, res) => {
     const schema = Joi.object({
-      src: Joi.string()
-        .valid(
-          "draw",
-          "discard",
-          ...Array.from({ length: 7 }, (_, i) => `pile${i + 1}`),
-          ...Array.from({ length: 4 }, (_, i) => `stack${i + 1}`),
-        )
-        .required(),
-      dst: Joi.string()
-        .valid(
-          "draw",
-          "discard",
-          ...Array.from({ length: 7 }, (_, i) => `pile${i + 1}`),
-          ...Array.from({ length: 4 }, (_, i) => `stack${i + 1}`),
-        )
-        .required(),
+      src: pileName,
+      dst: pileName,
       // Stock cards are hidden from the client, so a draw may omit them and the
       // server takes them from the top of the stock.
       cards: Joi.array()
@@ -264,10 +256,8 @@ export default (app) => {
     const { value: move, error } = schema.validate(req.body);
     if (error) return res.status(400).send({ error: error.details[0].message });
     try {
-      const game = await Game.findById(req.params.id);
-      if (!game) return res.status(404).send({ error: "unknown game" });
-      if (String(game.owner) !== String(req.session.user._id))
-        return res.status(403).send({ error: "not the game owner" });
+      const game = await findOwnedGame(req, res);
+      if (!game) return;
       if (!game.active)
         return res.status(400).send({ error: "game is inactive" });
       if (move.src === "draw" && !move.cards)
@@ -316,16 +306,10 @@ export default (app) => {
     }
   });
 
-  app.post("/v1/game/:id/end", async (req, res) => {
-    if (!req.session.user)
-      return res.status(401).send({ error: "unauthorized" });
-    if (!mongoose.isValidObjectId(req.params.id))
-      return res.status(404).send({ error: "unknown game" });
+  app.post("/v1/game/:id/end", requireSessionAndId, async (req, res) => {
     try {
-      const game = await Game.findById(req.params.id);
-      if (!game) return res.status(404).send({ error: "unknown game" });
-      if (String(game.owner) !== String(req.session.user._id))
-        return res.status(403).send({ error: "not the game owner" });
+      const game = await findOwnedGame(req, res);
+      if (!game) return;
       if (!game.active)
         return res.send({ active: false, won: game.won, end: game.end });
       const outcome = gameOutcome(game.state, game.drawCount);
@@ -358,63 +342,53 @@ export default (app) => {
   });
 
   for (const direction of ["undo", "redo"]) {
-    app.post(`/v1/game/:id/${direction}`, async (req, res) => {
-      if (!req.session.user)
-        return res.status(401).send({ error: "unauthorized" });
-      if (!mongoose.isValidObjectId(req.params.id))
-        return res.status(404).send({ error: "unknown game" });
-      try {
-        const game = await Game.findById(req.params.id);
-        if (!game) return res.status(404).send({ error: "unknown game" });
-        if (String(game.owner) !== String(req.session.user._id))
-          return res.status(403).send({ error: "not the game owner" });
-        if (direction === "undo" ? game.moves === 0 : !game.redo?.length)
-          return res.status(409).send({ error: `No moves to ${direction}` });
-        const moves = prepareMoveHistory(
-          game,
-          await Move.find({ game: game._id }),
-        );
-        let change;
+    app.post(
+      `/v1/game/:id/${direction}`,
+      requireSessionAndId,
+      async (req, res) => {
         try {
-          change = await historyChange(game, moves, direction);
-        } catch {
-          return res.status(409).send({
-            error:
-              "Saved history is incomplete. Unable to change this game safely.",
+          const game = await findOwnedGame(req, res);
+          if (!game) return;
+          if (direction === "undo" ? game.moves === 0 : !game.redo?.length)
+            return res.status(409).send({ error: `No moves to ${direction}` });
+          const moves = prepareMoveHistory(
+            game,
+            await Move.find({ game: game._id }),
+          );
+          let change;
+          try {
+            change = await historyChange(game, moves, direction);
+          } catch {
+            return res.status(409).send({
+              error:
+                "Saved history is incomplete. Unable to change this game safely.",
+            });
+          }
+          const updated = await Game.findOneAndUpdate(
+            gameVersion(game),
+            { $set: change, $inc: { revision: 1 } },
+            { new: true, runValidators: true },
+          );
+          if (!updated)
+            return res
+              .status(409)
+              .send({ error: "Game changed; reload and try again" });
+          res.send({
+            state: publicBoard(updated.state),
+            moves: updated.moves,
+            active: updated.active,
+            won: updated.won,
+            end: updated.end,
+            endgame: gameOutcome(updated.state, updated.drawCount),
+            canPlay: updated.active,
+            ...historyControls(updated),
           });
+        } catch {
+          res
+            .status(500)
+            .send({ error: `Unable to ${direction}. Please try again.` });
         }
-        const updated = await Game.findOneAndUpdate(
-          gameVersion(game),
-          { $set: change, $inc: { revision: 1 } },
-          { new: true, runValidators: true },
-        );
-        if (!updated)
-          return res
-            .status(409)
-            .send({ error: "Game changed; reload and try again" });
-        res.send({
-          state: publicBoard(updated.state),
-          moves: updated.moves,
-          active: updated.active,
-          won: updated.won,
-          end: updated.end,
-          endgame: gameOutcome(updated.state, updated.drawCount),
-          canPlay: updated.active,
-          ...historyControls(updated),
-        });
-      } catch {
-        res
-          .status(500)
-          .send({ error: `Unable to ${direction}. Please try again.` });
-      }
-    });
+      },
+    );
   }
-
-  // Provide end-point to request shuffled deck of cards and initial state - for testing
-  app.get("/v1/cards/shuffle", (req, res) => {
-    res.send(shuffleCards(false));
-  });
-  app.get("/v1/cards/initial", (req, res) => {
-    res.send(initialState());
-  });
 };

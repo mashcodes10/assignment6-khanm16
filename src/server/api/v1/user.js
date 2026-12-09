@@ -16,22 +16,17 @@ const newUserSchema = Joi.object({
   password: Joi.string().min(8).required(),
 });
 
+// Profile text is shown to other users, so it may not contain markup.
+const profileText = Joi.string()
+  .trim()
+  .max(100)
+  .pattern(/^[^<>]*$/)
+  .allow("");
+
 const userUpdateSchema = Joi.object({
-  first_name: Joi.string()
-    .trim()
-    .max(100)
-    .pattern(/^[^<>]*$/)
-    .allow(""),
-  last_name: Joi.string()
-    .trim()
-    .max(100)
-    .pattern(/^[^<>]*$/)
-    .allow(""),
-  city: Joi.string()
-    .trim()
-    .max(100)
-    .pattern(/^[^<>]*$/)
-    .allow(""),
+  first_name: profileText,
+  last_name: profileText,
+  city: profileText,
 });
 
 export default (app) => {
@@ -75,13 +70,10 @@ export default (app) => {
       });
     } catch (err) {
       // Error if username is already in use
-      if (err.code === 11000) {
-        if (err.message.indexOf("username_1") !== -1)
-          res.status(400).send({ error: "username already in use" });
-        if (err.message.indexOf("primary_email_1") !== -1)
-          res.status(400).send({ error: "email address already in use" });
-      }
-      // Something else in the username failed
+      if (err.code === 11000 && err.message.includes("username_1"))
+        res.status(400).send({ error: "username already in use" });
+      else if (err.code === 11000 && err.message.includes("primary_email_1"))
+        res.status(400).send({ error: "email address already in use" });
       else res.status(400).send({ error: "invalid username" });
     }
   });
@@ -149,9 +141,6 @@ export default (app) => {
       const data = await userUpdateSchema.validateAsync(req.body, {
         stripUnknown: true,
       });
-      // If no data, return 204
-      if (!data) return res.status(204).end();
-
       const query = { username: req.session.user.username };
       try {
         const user = await User.findOneAndUpdate(
@@ -160,7 +149,6 @@ export default (app) => {
           { returnDocument: "after", runValidators: true },
         );
         if (!user) return res.status(404).send({ error: "user not found" });
-        req.session.user = user;
         res.status(204).end();
       } catch (err) {
         console.error("User.update failed:", err.message);

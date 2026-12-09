@@ -1,26 +1,22 @@
+/* Copyright G. Hemingway, @2026 - All rights reserved */
+"use strict";
+
 import { useEffect, useState } from "preact/hooks";
 import { NavLink, useParams } from "../router.js";
 import { MoveReplay } from "./move-replay.js";
 import { pileLabel } from "./pile.js";
+import {
+  cardName,
+  duration,
+  plural,
+  toMillis as timestamp,
+} from "../../shared/format.js";
 
-const duration = (milliseconds) => {
-  if (milliseconds === null || !Number.isFinite(milliseconds)) return "—";
-  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  return `${hours ? `${hours}h ` : ""}${hours || minutes ? `${minutes}m ` : ""}${seconds % 60}s`;
-};
-const timestamp = (date) => {
-  const time = new Date(date).getTime();
-  return date !== null && date !== undefined && Number.isFinite(time)
-    ? time
-    : null;
-};
 const dateLabel = (date) =>
   timestamp(date) === null ? "Unknown" : new Date(date).toLocaleString();
 const moveLabel = (move) => {
   if (move.src === "draw" && move.dst === "discard")
-    return `Draw ${move.cards?.length || 0} card${move.cards?.length === 1 ? "" : "s"}`;
+    return `Draw ${plural(move.cards?.length || 0, "card")}`;
   if (move.src === "discard" && move.dst === "draw")
     return "Recycle waste into stock";
   return `${pileLabel(move.src)} → ${pileLabel(move.dst)}`;
@@ -210,9 +206,8 @@ export const Results = ({ user }) => {
                           <td>
                             {moveLabel(move)}
                             <small>
-                              {(move.cards || [])
-                                .map((card) => `${card.value} of ${card.suit}`)
-                                .join(", ") || "No card details recorded"}
+                              {(move.cards || []).map(cardName).join(", ") ||
+                                "No card details recorded"}
                             </small>
                             <small>{dateLabel(move.date)}</small>
                           </td>
@@ -254,5 +249,3 @@ export const Results = ({ user }) => {
     </section>
   );
 };
-
-export default Results;

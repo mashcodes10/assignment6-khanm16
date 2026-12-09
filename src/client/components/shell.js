@@ -1,3 +1,6 @@
+/* Copyright G. Hemingway, @2026 - All rights reserved */
+"use strict";
+
 import { NavLink } from "../router.js";
 
 const Icon = ({ d }) => (
@@ -53,10 +56,22 @@ const navItems = (username) => [
 
 const navClass = ({ isActive }) => (isActive ? "active" : undefined);
 
+// The signed-in user's avatar, name and city, linking to their profile.
+const MeRow = ({ user }) => (
+  <NavLink to={`/profile/${user.username}`} className="me-row">
+    <span className="avatar" aria-hidden="true">
+      {initials(user)}
+    </span>
+    <span>
+      <b>{displayName(user)}</b>
+      {user.city ? <small>{user.city}</small> : null}
+    </span>
+  </NavLink>
+);
+
 // Signed-in layout: a sidebar on desktop; a top bar and tab bar on phones.
-export const AppShell = ({ user, children }) => {
+const AppShell = ({ user, children }) => {
   const items = navItems(user.username);
-  const name = displayName(user);
   return (
     <div className="app">
       <aside className="sidebar">
@@ -70,15 +85,7 @@ export const AppShell = ({ user, children }) => {
           ))}
         </nav>
         <div className="me">
-          <NavLink to={`/profile/${user.username}`} className="me-row">
-            <span className="avatar" aria-hidden="true">
-              {initials(user)}
-            </span>
-            <span>
-              <b>{name}</b>
-              {user.city ? <small>{user.city}</small> : null}
-            </span>
-          </NavLink>
+          <MeRow user={user} />
           <div className="nav">
             <NavLink to="/logout">
               <Icon d={icons.out} />
@@ -89,15 +96,7 @@ export const AppShell = ({ user, children }) => {
       </aside>
       <header className="topbar">
         <Brand to={`/profile/${user.username}`} />
-        <NavLink to={`/profile/${user.username}`} className="me-row">
-          <span className="avatar" aria-hidden="true">
-            {initials(user)}
-          </span>
-          <span>
-            <b>{name}</b>
-            {user.city ? <small>{user.city}</small> : null}
-          </span>
-        </NavLink>
+        <MeRow user={user} />
         <NavLink to="/logout" className="icon-btn" aria-label="Log out">
           <Icon d={icons.out} />
         </NavLink>
@@ -116,7 +115,7 @@ export const AppShell = ({ user, children }) => {
 };
 
 // Visitors can still open public profiles and results.
-export const PublicShell = ({ children }) => (
+const PublicShell = ({ children }) => (
   <div>
     <header className="public-bar">
       <Brand />

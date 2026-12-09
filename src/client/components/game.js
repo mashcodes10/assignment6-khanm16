@@ -4,24 +4,16 @@
 import { useState, useEffect, useRef } from "preact/hooks";
 import { NavLink, useParams } from "../router.js";
 import { autocomplete, nextFoundationMove } from "../../shared/autocomplete.js";
-import { placementError } from "../../shared/rules.js";
+import { PILES, placementError } from "../../shared/rules.js";
 import { Pile } from "./pile.js";
+import {
+  cardName,
+  clock,
+  plural,
+  toMillis as time,
+} from "../../shared/format.js";
 
-const emptyBoard = () => ({
-  pile1: [],
-  pile2: [],
-  pile3: [],
-  pile4: [],
-  pile5: [],
-  pile6: [],
-  pile7: [],
-  stack1: [],
-  stack2: [],
-  stack3: [],
-  stack4: [],
-  draw: [],
-  discard: [],
-});
+const emptyBoard = () => Object.fromEntries(PILES.map((name) => [name, []]));
 
 const initialInfo = {
   active: true,
@@ -35,19 +27,22 @@ const initialInfo = {
   end: null,
 };
 
-const time = (value) => {
-  if (value === null || value === undefined) return null;
-  const ms = new Date(value).getTime();
-  return Number.isFinite(ms) ? ms : null;
-};
-
-export const clock = (ms) => {
-  if (ms === null || !Number.isFinite(ms)) return "—";
-  const seconds = Math.max(0, Math.floor(ms / 1000));
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = String(seconds % 60).padStart(2, "0");
-  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+// Calls the game API and returns its JSON, throwing the server's message
+// (or `failure`) when the request is refused.
+const request = async (url, { method = "GET", body, signal } = {}, failure) => {
+  const response = await fetch(url, {
+    method,
+    signal,
+    cache: "no-store",
+    credentials: "include",
+    ...(body && {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || failure);
+  return data;
 };
 
 export const Game = () => {
@@ -99,17 +94,31 @@ export const Game = () => {
 
   const reload = async (signal) => {
     try {
-      const response = await fetch(`/v1/game/${id}`, {
-        cache: "no-store",
-        signal,
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setState(data.state);
-        applyInfo(data);
-      }
+      const data = await request(`/v1/game/${id}`, { signal });
+      setState(data.state);
+      applyInfo(data);
     } catch {
       /* Keep the last server-confirmed board while offline. */
+    }
+  };
+
+  // Runs one server action at a time. A failure shows its message and
+  // reloads the saved board so the screen never drifts from the server.
+  const runAction = async (action) => {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setSelection(null);
+    setNotice("");
+    setError("");
+    try {
+      await action();
+    } catch (err) {
+      setError(err.message);
+      await reload();
+    } finally {
+      pending.current = false;
+      setBusy(false);
     }
   };
 
@@ -125,9 +134,7 @@ export const Game = () => {
     setGameInfo(initialInfo);
     const load = async () => {
       try {
-        const response = await fetch(`/v1/game/${id}`, { cache: "no-store" });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Unable to load game");
+        const data = await request(`/v1/game/${id}`, {}, "Unable to load game");
         if (!cancelled) {
           setState(data.state);
           applyInfo(data);
@@ -151,7 +158,7 @@ export const Game = () => {
     return () => window.removeEventListener("keydown", cancel);
   }, []);
 
-  const submit = async (src, dst, cards) => {
+  const submit = (src, dst, cards) => {
     if (pending.current || !gameInfo.canPlay || !gameInfo.active) return;
     // Explain an illegal card move here instead of sending a doomed request;
     // the server still validates every move.
@@ -173,29 +180,15 @@ export const Game = () => {
       src,
       dst,
     };
-    setNotice("");
-    pending.current = true;
-    setBusy(true);
-    setError("");
-    setSelection(null);
-    try {
-      const response = await fetch(`/v1/game/${id}`, {
-        method: "PUT",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(move),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Move failed");
+    return runAction(async () => {
+      const data = await request(
+        `/v1/game/${id}`,
+        { method: "PUT", body: move },
+        "Move failed",
+      );
       setState(data.state);
       applyInfo(data);
-    } catch (err) {
-      setError(err.message);
-      await reload();
-    } finally {
-      pending.current = false;
-      setBusy(false);
-    }
+    });
   };
 
   const runAutocomplete = async () => {
@@ -218,30 +211,23 @@ export const Game = () => {
       const count = await autocomplete(
         state,
         async (move) => {
-          const response = await fetch(`/v1/game/${id}`, {
-            method: "PUT",
-            credentials: "include",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(move),
-            signal: controller.signal,
-          });
-          const data = await response.json();
-          if (!response.ok)
-            throw new Error(data.error || "Unable to save autocomplete move");
+          const data = await request(
+            `/v1/game/${id}`,
+            { method: "PUT", body: move, signal: controller.signal },
+            "Unable to save autocomplete move",
+          );
           applyInfo(data);
           return data.state;
         },
         (board, count) => {
           setState(board);
-          setNotice(
-            `Moved ${count} card${count === 1 ? "" : "s"} to foundations.`,
-          );
+          setNotice(`Moved ${plural(count, "card")} to foundations.`);
         },
         controller.signal,
       );
       if (!controller.signal.aborted)
         setNotice(
-          `Autocomplete finished: ${count} card${count === 1 ? "" : "s"} moved to foundations.`,
+          `Autocomplete finished: ${plural(count, "card")} moved to foundations.`,
         );
     } catch (err) {
       if (!controller.signal.aborted) {
@@ -257,46 +243,26 @@ export const Game = () => {
     }
   };
 
-  const changeHistory = async (direction) => {
-    if (pending.current) return;
-    pending.current = true;
-    setBusy(true);
-    setSelection(null);
-    setNotice("");
-    setError("");
-    try {
-      const response = await fetch(`/v1/game/${id}/${direction}`, {
-        method: "POST",
-        credentials: "include",
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || `Unable to ${direction}`);
+  const changeHistory = (direction) =>
+    runAction(async () => {
+      const data = await request(
+        `/v1/game/${id}/${direction}`,
+        { method: "POST" },
+        `Unable to ${direction}`,
+      );
       setState(data.state);
       applyInfo(data);
       setDismissedEnd(false);
       setNotice(direction === "undo" ? "Move undone." : "Move redone.");
-    } catch (err) {
-      setError(err.message);
-      await reload();
-    } finally {
-      pending.current = false;
-      setBusy(false);
-    }
-  };
+    });
 
-  const endGame = async () => {
-    if (pending.current) return;
-    pending.current = true;
-    setBusy(true);
-    setSelection(null);
-    setError("");
-    try {
-      const response = await fetch(`/v1/game/${id}/end`, {
-        method: "POST",
-        credentials: "include",
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Unable to end game");
+  const endGame = () =>
+    runAction(async () => {
+      const data = await request(
+        `/v1/game/${id}/end`,
+        { method: "POST" },
+        "Unable to end game",
+      );
       setGameInfo((info) => ({
         ...info,
         active: data.active,
@@ -304,14 +270,7 @@ export const Game = () => {
         end: time(data.end),
         canPlay: false,
       }));
-    } catch (err) {
-      setError(err.message);
-      await reload();
-    } finally {
-      pending.current = false;
-      setBusy(false);
-    }
-  };
+    });
 
   const playable = !busy && gameInfo.canPlay && gameInfo.active;
 
@@ -377,9 +336,7 @@ export const Game = () => {
     gameInfo.start === null
       ? null
       : (gameInfo.active ? now : (gameInfo.end ?? now)) - gameInfo.start;
-  const selected = selection
-    ? selection.cards.map((card) => `${card.value} of ${card.suit}`).join(", ")
-    : "";
+  const selected = selection ? selection.cards.map(cardName).join(", ") : "";
   const status = busy
     ? autoRunning
       ? "Moving cards to foundations…"
@@ -398,8 +355,7 @@ export const Game = () => {
         <div className="title">
           <b>Klondike</b>
           <span className="muted small">
-            Draw {drawCount} · {gameInfo.moves} move
-            {gameInfo.moves === 1 ? "" : "s"} ·{" "}
+            Draw {drawCount} · {plural(gameInfo.moves, "move")} ·{" "}
             <span aria-label="Elapsed time">{clock(elapsed)}</span>
           </span>
         </div>

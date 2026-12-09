@@ -1,3 +1,6 @@
+/* Copyright G. Hemingway, @2026 - All rights reserved */
+"use strict";
+
 import { replayGame } from "./replay.js";
 import { validateMove } from "./solitare.js";
 import { gameOutcome } from "../shared/endgame.js";

@@ -6,12 +6,7 @@ import { NavLink, useNavigate } from "../router.js";
 import { GitHubLogin } from "./github-login.js";
 import { AuthLayout } from "./auth.js";
 
-export const Login = ({
-  logIn,
-  title = "Welcome back.",
-  intro = "Sign in to pick up your saved games where you left them.",
-  after,
-}) => {
+export const Login = ({ logIn }) => {
   const navigate = useNavigate();
   const [username, setUser] = useState("");
   const [password, setPass] = useState("");
@@ -71,7 +66,10 @@ export const Login = ({
   }, []);
 
   return (
-    <AuthLayout title={title} intro={intro} after={after}>
+    <AuthLayout
+      title="Welcome back."
+      intro="Sign in to pick up your saved games where you left them."
+    >
       <form className="stack" onSubmit={onSubmit}>
         <h2>Sign in</h2>
         <GitHubLogin />
@@ -97,12 +95,7 @@ export const Login = ({
             onInput={(ev) => setPass(ev.target.value)}
           />
         </div>
-        <button
-          id="submitBtn"
-          type="submit"
-          className="btn secondary block"
-          disabled={busy}
-        >
+        <button type="submit" className="btn secondary block" disabled={busy}>
           {busy ? "Logging in…" : "Log in"}
         </button>
         <p className="muted small">

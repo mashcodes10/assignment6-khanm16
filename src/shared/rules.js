@@ -4,10 +4,24 @@
 // Klondike placement rules shared by the server (authoritative) and the
 // client (so an illegal move is explained without a failed request).
 
+/** Every pile of a Klondike board: tableau, foundations, stock and waste. */
+export const PILES = [
+  ...Array.from({ length: 7 }, (_, i) => `pile${i + 1}`),
+  ...Array.from({ length: 4 }, (_, i) => `stack${i + 1}`),
+  "draw",
+  "discard",
+];
+
 export const rank = (card) =>
   ({ ace: 1, jack: 11, queen: 12, king: 13 })[card.value] || Number(card.value);
 
 export const isRed = (card) => ["hearts", "diamonds"].includes(card.suit);
+
+/** Whether `card` may go on a foundation whose top card is `top` (if any). */
+export const fitsFoundation = (card, top) =>
+  top
+    ? top.suit === card.suit && rank(card) === rank(top) + 1
+    : rank(card) === 1;
 
 /** Why nothing may move from pile `src` to pile `dst`, or null if it may. */
 export const routeError = (src, dst) => {
@@ -37,11 +51,7 @@ export const placementError = (cards, src, dst, top) => {
   }
   const first = cards[0];
   if (dst.startsWith("stack")) {
-    const fits =
-      cards.length === 1 &&
-      (top
-        ? top.suit === first.suit && rank(first) === rank(top) + 1
-        : rank(first) === 1);
+    const fits = cards.length === 1 && fitsFoundation(first, top);
     return fits ? null : "Foundations build from ace to king in one suit";
   }
   const fits = top

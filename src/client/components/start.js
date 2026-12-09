@@ -51,7 +51,7 @@ export const NewGame = ({ compact = false }) => {
           </button>
         ))}
       </div>
-      <button id="startBtn" type="submit" className="btn" disabled={busy}>
+      <button type="submit" className="btn" disabled={busy}>
         {busy ? "Dealing…" : "Start game"}
       </button>
       {error && (
@@ -76,5 +76,3 @@ export const Start = () => (
     <NewGame />
   </>
 );
-
-export default Start;
