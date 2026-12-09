@@ -9,6 +9,7 @@ import {
   filterGameForProfile,
 } from "../../solitare.js";
 import { prepareMoveHistory } from "../../results.js";
+import { replayGame } from "../../replay.js";
 import mongoose from "mongoose";
 
 // Schema for new game validation
@@ -65,6 +66,7 @@ export default (app) => {
       console.log(newGame);
       // Generate a new initial game state
       newGame.state = initialState();
+      newGame.initialState = newGame.state;
       let game = new Game(newGame);
       try {
         await game.save();
@@ -142,6 +144,46 @@ export default (app) => {
     } catch (err) {
       console.log(`Game.get failure: ${err}`);
       res.status(500).send({ error: "Unable to load game. Please try again." });
+    }
+  });
+
+  app.get("/v1/game/:id/replay/:move", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!mongoose.isValidObjectId(req.params.id))
+      return res.status(404).send({ error: "Game not found." });
+    if (
+      !/^(0|[1-9]\d*)$/.test(req.params.move) ||
+      !Number.isSafeInteger(Number(req.params.move))
+    )
+      return res.status(400).send({ error: "Choose a valid move number." });
+    try {
+      const game = await Game.findById(req.params.id);
+      if (!game) return res.status(404).send({ error: "Game not found." });
+      const moves = prepareMoveHistory(
+        game,
+        await Move.find({ game: req.params.id }),
+      );
+      const number = Number(req.params.move);
+      if (number > moves.length)
+        return res
+          .status(404)
+          .send({ error: "Move not found. Refresh results and try again." });
+      try {
+        const state = await replayGame(game, moves, number);
+        return res.send({ state, move: number, totalMoves: moves.length });
+      } catch {
+        return res
+          .status(409)
+          .send({
+            error:
+              "This game does not have enough consistent saved history for an accurate replay.",
+          });
+      }
+    } catch (err) {
+      console.error("Game.replay failed:", err.message);
+      return res
+        .status(500)
+        .send({ error: "Unable to load replay. Please try again." });
     }
   });
 

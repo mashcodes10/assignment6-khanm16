@@ -21,6 +21,7 @@ export const Card = ({
   onDragStart,
   onDragEnd,
   disabled,
+  readOnly = false,
 }) => (
   <CardImg
     src={
@@ -30,19 +31,23 @@ export const Card = ({
     }
     alt={card.up ? `${card.value} of ${card.suit}` : "Face-down card"}
     style={{ left: `${left}%`, top: `${top}px` }}
-    role="button"
-    tabIndex={disabled ? -1 : 0}
+    role={readOnly ? undefined : "button"}
+    tabIndex={readOnly ? undefined : disabled ? -1 : 0}
     aria-pressed={selected}
-    draggable={!disabled && card.up}
-    onClick={onClick}
-    onKeyDown={(ev) => {
-      if (ev.key === "Enter" || ev.key === " ") {
-        ev.preventDefault();
-        onClick(ev);
-      }
-    }}
-    onDragStart={onDragStart}
-    onDragEnd={onDragEnd}
+    draggable={!readOnly && !disabled && card.up}
+    onClick={readOnly ? undefined : onClick}
+    onKeyDown={
+      readOnly
+        ? undefined
+        : (ev) => {
+            if (ev.key === "Enter" || ev.key === " ") {
+              ev.preventDefault();
+              onClick(ev);
+            }
+          }
+    }
+    onDragStart={readOnly ? undefined : onDragStart}
+    onDragEnd={readOnly ? undefined : onDragEnd}
   />
 );
 

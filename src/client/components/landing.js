@@ -52,12 +52,13 @@ export const Landing = () => (
       <li>Reload a game to check that its state was saved.</li>
       <li>
         Open Results from your profile or game to inspect every saved move.
+        Click a move to replay its board, or step through the initial deal and
+        moves.
       </li>
     </ul>
     <p>
-      Additional Assignment 6 features are still in development: clickable move
-      replay, GitHub login, autocomplete, end-of-game recognition, and
-      undo/redo.
+      Additional Assignment 6 features are still in development: GitHub login,
+      autocomplete, end-of-game recognition, and undo/redo.
     </p>
   </LandingBase>
 );

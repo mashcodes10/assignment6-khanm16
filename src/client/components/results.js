@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { NavLink, useParams } from "react-router";
 import styled from "styled-components";
+import { MoveReplay } from "./move-replay.js";
 
 const ResultsBase = styled.section`
   grid-area: main;
@@ -62,6 +63,16 @@ const MovesTable = styled.table`
     display: block;
     margin-top: 0.3rem;
   }
+  tbody tr {
+    cursor: pointer;
+  }
+  tbody tr[data-selected="true"] {
+    background: #dceee5;
+  }
+  button {
+    text-decoration: underline;
+    font-weight: bold;
+  }
 `;
 
 const duration = (milliseconds) => {
@@ -101,12 +112,14 @@ export const Results = ({ user }) => {
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
   const [now, setNow] = useState(Date.now());
+  const [selectedMove, setSelectedMove] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError("");
     setGame(null);
+    setSelectedMove(null);
     const load = async () => {
       try {
         const response = await fetch(
@@ -208,6 +221,18 @@ export const Results = ({ user }) => {
             <dt>Draw mode</dt>
             <dd>Draw {game.drawCount || 1}</dd>
           </Summary>
+          <p>Click a move to view the board after it.</p>
+          <button type="button" onClick={() => setSelectedMove(0)}>
+            View initial deal
+          </button>
+          {selectedMove !== null && (
+            <MoveReplay
+              gameId={id}
+              move={selectedMove}
+              totalMoves={game.moves.length}
+              onSelect={setSelectedMove}
+            />
+          )}
           {game.moves.length === 0 ? (
             <p>No moves yet. Moves will appear here after you play.</p>
           ) : (
@@ -225,8 +250,24 @@ export const Results = ({ user }) => {
                 </thead>
                 <tbody>
                   {game.moves.map((move, index) => (
-                    <tr key={move._id || index}>
-                      <th scope="row">{move.number || index + 1}</th>
+                    <tr
+                      key={move._id || index}
+                      data-selected={selectedMove === index + 1}
+                      onClick={(event) => {
+                        if (!event.target.closest("a, button"))
+                          setSelectedMove(index + 1);
+                      }}
+                    >
+                      <th scope="row">
+                        <button
+                          type="button"
+                          aria-label={`Show board after move ${index + 1}`}
+                          aria-pressed={selectedMove === index + 1}
+                          onClick={() => setSelectedMove(index + 1)}
+                        >
+                          {move.number || index + 1}
+                        </button>
+                      </th>
                       <td>
                         {move.player ? (
                           <NavLink to={`/profile/${move.player}`}>

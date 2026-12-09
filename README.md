@@ -15,6 +15,7 @@ A web-based Klondike Solitaire app built with React, Express, and MongoDB for CS
 - Server-side validation of every move and game ownership checks.
 - Saved game state and chronological move history in MongoDB.
 - Results pages with player links, card details, timestamps, and move timing.
+- Clickable move replay with initial-deal and previous/next board views.
 - Persistent login sessions in Redis in production.
 
 ## How to play
