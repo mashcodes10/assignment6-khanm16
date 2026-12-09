@@ -119,3 +119,9 @@ Compose supplies `GITHUB_CALLBACK_URL`; for local development, set it to your
 registered local callback. Keep credentials out of Git and browser bundles.
 The flow uses session-bound, single-use state and PKCE; GitHub tokens are used
 only to retrieve identity during sign-in and are not stored.
+
+Autocomplete repeatedly moves exposed tableau cards to eligible foundations.
+Every card is sent separately to the existing authenticated move API, validated
+on the server, and saved atomically with its history entry. It stops when no
+eligible move remains or a request fails. Drawing and tableau rearrangements
+remain manual.

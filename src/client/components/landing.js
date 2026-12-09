@@ -53,6 +53,10 @@ export const Landing = () => (
         descending, alternating colors. Empty tableau piles accept kings.
       </li>
       <li>Draw from the stock and recycle it when empty.</li>
+      <li>
+        Click Autocomplete whenever it is enabled to move all eligible tableau
+        cards to foundations. Check Results to see each saved move.
+      </li>
       <li>Press Escape or click the background to cancel selection.</li>
       <li>Reload a game to check that its state was saved.</li>
       <li>
@@ -62,8 +66,8 @@ export const Landing = () => (
       </li>
     </ul>
     <p>
-      Additional Assignment 6 features are still in development: autocomplete,
-      end-of-game recognition, and undo/redo.
+      Additional Assignment 6 features are still in development: end-of-game
+      recognition and undo/redo.
     </p>
   </LandingBase>
 );

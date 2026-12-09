@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { NavLink, useParams } from "react-router";
 import styled from "styled-components";
+import { autocomplete, nextFoundationMove } from "../../shared/autocomplete.js";
 import { Pile } from "./pile.js";
 
 const CardRow = styled.div`
@@ -47,10 +48,20 @@ export const Game = () => {
   const [busy, setBusy] = useState(false);
   const [drawCount, setDrawCount] = useState(1);
   const pending = useRef(false);
+  const [autoRunning, setAutoRunning] = useState(false);
+  const [notice, setNotice] = useState("");
+  const autoController = useRef(null);
+
+  useEffect(() => () => autoController.current?.abort(), [id]);
 
   useEffect(() => {
     let cancelled = false;
     setSelection(null);
+    pending.current = false;
+    setBusy(false);
+    setAutoRunning(false);
+    setNotice("");
+    setError("");
     const load = async () => {
       try {
         const response = await fetch(`/v1/game/${id}`);
@@ -85,7 +96,7 @@ export const Game = () => {
       src,
       dst,
     };
-    console.log(move);
+    setNotice("");
     pending.current = true;
     setBusy(true);
     setError("");
@@ -115,6 +126,66 @@ export const Game = () => {
     } finally {
       pending.current = false;
       setBusy(false);
+    }
+  };
+
+  const runAutocomplete = async () => {
+    if (pending.current || !nextFoundationMove(state)) return;
+    const controller = new AbortController();
+    autoController.current = controller;
+    pending.current = true;
+    setBusy(true);
+    setAutoRunning(true);
+    setSelection(null);
+    setError("");
+    setNotice("");
+    try {
+      const count = await autocomplete(
+        state,
+        async (move) => {
+          const response = await fetch(`/v1/game/${id}`, {
+            method: "PUT",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(move),
+            signal: controller.signal,
+          });
+          const data = await response.json();
+          if (!response.ok)
+            throw new Error(data.error || "Unable to save autocomplete move");
+          return data.state;
+        },
+        (board, count) => {
+          setState(board);
+          setNotice(
+            `Moved ${count} card${count === 1 ? "" : "s"} to foundations.`,
+          );
+        },
+        controller.signal,
+      );
+      if (!controller.signal.aborted)
+        setNotice(
+          `Autocomplete finished: ${count} card${count === 1 ? "" : "s"} moved to foundations.`,
+        );
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setError(err.message);
+        try {
+          const response = await fetch(`/v1/game/${id}`, {
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          if (response.ok) setState((await response.json()).state);
+        } catch {
+          /* Preserve the last server-confirmed board while offline. */
+        }
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        pending.current = false;
+        setBusy(false);
+        setAutoRunning(false);
+      }
     }
   };
 
@@ -181,9 +252,20 @@ export const Game = () => {
       <p>
         <NavLink to={`/results/${id}`}>View results and move history</NavLink>
       </p>
+      <button
+        type="button"
+        onClick={runAutocomplete}
+        disabled={busy || !nextFoundationMove(state)}
+      >
+        {autoRunning ? "Autocompleting…" : "Autocomplete"}
+      </button>
+      <p>Autocomplete moves all eligible tableau cards to the foundations.</p>
+      {notice && <p role="status">{notice}</p>}
       <p role="status">
         {busy
-          ? "Saving move…"
+          ? autoRunning
+            ? "Moving cards to foundations…"
+            : "Saving move…"
           : "Select a card, then a destination. Click the stock to draw or recycle."}
       </p>
       {error && <p role="alert">{error}</p>}

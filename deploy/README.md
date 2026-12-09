@@ -46,7 +46,7 @@ certbot.timer renews it and a deployment hook reloads Nginx after renewal.
 
 ## Verification
 
-Production build and all eighteen unit tests pass. Webpack reports three bundle-size
+Production build and all twenty-one unit tests pass. Webpack reports three bundle-size
 performance warnings; these are build-time warnings, not browser console errors.
 Public HTTPS tests passed: health endpoint, registration, login, Secure/HttpOnly/
 SameSite cookies, Draw 3, saved move history, reload persistence, invalid move
@@ -78,3 +78,10 @@ automatic profile creation from GitHub, logout, and repeat login to the same
 account. Live API checks passed for forged callback rejection and unchanged
 native login/session/logout behavior. Unit tests cover PKCE, single-use state,
 account collisions, token exchange failures, and password-free GitHub accounts.
+
+Autocomplete was verified in the live browser on a normal newly dealt game: one
+click moved an ace and its two from separate tableau piles, then disabled when
+no eligible move remained. Reload preserved the board. Live API checks confirm
+the exact expected board, one saved history entry per card, and replay of the
+final state. No browser errors or warnings occurred. Unit coverage includes
+revealed cards, revisiting piles, all foundations, rejection, and cancellation.
