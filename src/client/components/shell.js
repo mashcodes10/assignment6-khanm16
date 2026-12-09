@@ -42,7 +42,7 @@ export const Brand = ({ to = "/" }) => (
     <span className="brand-mark" aria-hidden="true">
       ♠
     </span>
-    GrahamCard
+    <span className="brand-name">GrahamCard</span>
   </NavLink>
 );
 
@@ -71,11 +71,7 @@ export const AppShell = ({ user, children }) => {
           ))}
         </nav>
         <div className="me">
-          <NavLink
-            to={`/profile/${user.username}`}
-            className="me-row"
-            aria-label="Your profile"
-          >
+          <NavLink to={`/profile/${user.username}`} className="me-row">
             <span className="avatar" aria-hidden="true">
               {initials(user)}
             </span>
@@ -94,8 +90,17 @@ export const AppShell = ({ user, children }) => {
       </aside>
       <header className="topbar">
         <Brand to={`/profile/${user.username}`} />
-        <NavLink to="/logout" className="btn secondary sm">
-          Log out
+        <NavLink to={`/profile/${user.username}`} className="me-row">
+          <span className="avatar" aria-hidden="true">
+            {initials(user)}
+          </span>
+          <span>
+            <b>{name}</b>
+            {user.city ? <small>{user.city}</small> : null}
+          </span>
+        </NavLink>
+        <NavLink to="/logout" className="icon-btn" aria-label="Log out">
+          <Icon d={icons.out} />
         </NavLink>
       </header>
       <main className="main">{children}</main>

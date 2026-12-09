@@ -33,7 +33,6 @@ export default (app) => {
           // Regenerate session when signing in to prevent fixation
           req.session.regenerate(() => {
             req.session.user = user;
-            console.log(`Session.login success: ${req.session.user.username}`);
             // If a match, return 201:{ username, primary_email }
             res.status(200).send({
               username: user.username,
@@ -42,17 +41,15 @@ export default (app) => {
           });
         } else {
           // If not a match, return 401:unauthorized
-          console.log(`Session.login failed.  Incorrect credentials.`);
           res.status(401).send({ error: "unauthorized" });
         }
       } catch (err) {
         res.status(500).send({ error: "internal server error" });
       }
     } catch (err) {
-      console.log(err);
-      const message = err.details[0].message;
-      console.log(`Session.login validation failure: ${message}`);
-      res.status(400).send({ error: message });
+      res
+        .status(400)
+        .send({ error: err.details?.[0]?.message || "invalid request" });
     }
   });
 

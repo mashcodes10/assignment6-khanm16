@@ -88,7 +88,6 @@ dedicated test database.
 | `src/server/models/`     | MongoDB schemas                                          |
 | `src/server/solitare.js` | Dealing and Klondike move validation                     |
 | `src/shared/`            | Shared input validation                                  |
-| `public/images/`         | Card images                                              |
 | `test/`                  | Unit, API, and integration tests                         |
 | `deploy/`                | Nginx configuration, backup script, and deployment notes |
 
@@ -155,7 +154,7 @@ one stylesheet, `src/client/base.css`. Webpack aliases the existing React
 component imports to Preact. Babel targets Chrome 110 and later. The production
 build is one self-contained `public/main.js`, served at `/main.js`; no
 application JavaScript is moved into CDN scripts or hidden chunks. The current
-measured size is 134,103 bytes (41,939 bytes gzipped), down from 396,970 bytes
+measured size is 134,802 bytes (42,045 bytes gzipped), down from 396,970 bytes
 before optimization.
 The interface uses the "Sage" design: a sidebar on desktop, a top bar and
 bottom tab bar on phones, cards drawn in CSS (no image requests), a full

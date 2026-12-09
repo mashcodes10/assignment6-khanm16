@@ -57,14 +57,11 @@ export default (app) => {
       });
       // Deeper password validation
       const pwdErr = validPassword(data.password);
-      if (pwdErr) {
-        console.log(`User.create password validation failure: ${pwdErr.error}`);
-        return res.status(400).send(pwdErr);
-      }
+      if (pwdErr) return res.status(400).send(pwdErr);
     } catch (err) {
-      const message = err.details[0].message;
-      console.log(`User.create validation failure: ${message}`);
-      return res.status(400).send({ error: message });
+      return res
+        .status(400)
+        .send({ error: err.details?.[0]?.message || "invalid request" });
     }
 
     try {
@@ -172,9 +169,9 @@ export default (app) => {
           .send({ error: "Unable to save profile. Please try again." });
       }
     } catch (err) {
-      const message = err.details[0].message;
-      console.log(`User.update validation failure: ${message}`);
-      res.status(400).send({ error: message });
+      res
+        .status(400)
+        .send({ error: err.details?.[0]?.message || "invalid request" });
     }
   });
 };

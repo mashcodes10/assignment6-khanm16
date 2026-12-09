@@ -81,15 +81,12 @@ export default (app) => {
         await User.findByIdAndUpdate(req.session.user._id, query);
         res.status(201).send({ id: game._id });
       } catch (err) {
-        console.log(`Game.create save failure: ${err}`);
         res.status(400).send({ error: "failure creating game" });
-        // TODO: Much more error management needs to happen here
       }
     } catch (err) {
-      console.log(err);
-      const message = err.details[0].message;
-      console.log(`Game.create validation failure: ${message}`);
-      res.status(400).send({ error: message });
+      res
+        .status(400)
+        .send({ error: err.details?.[0]?.message || "invalid request" });
     }
   });
 
@@ -157,7 +154,7 @@ export default (app) => {
         res.status(200).send({ ...board, ...results });
       }
     } catch (err) {
-      console.log(`Game.get failure: ${err}`);
+      console.error("Game.get failed:", err.message);
       res.status(500).send({ error: "Unable to load game. Please try again." });
     }
   });
@@ -314,7 +311,7 @@ export default (app) => {
         ...historyControls(updated),
       });
     } catch (err) {
-      console.error("Game.move failure:", err);
+      console.error("Game.move failed:", err.message);
       return res.status(500).send({ error: "failure saving move" });
     }
   });

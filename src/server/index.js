@@ -72,12 +72,12 @@ const setupServer = async () => {
     // Connect to MongoDB
     await mongoose.connect(process.env.MONGODB_URI || conf.mongodb);
     mongoose.connection.on("disconnected", () => {
-      console.log(`MongoDB shutting down`);
+      console.log("MongoDB disconnected");
     });
     console.log("MongoDB connected");
   } catch (err) {
-    console.log(err);
-    process.exit(-1);
+    console.error("MongoDB connection failed:", err.message);
+    process.exit(1);
   }
 
   // Import our Data Models
