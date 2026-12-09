@@ -17,7 +17,7 @@ export const NewGame = ({ compact = false }) => {
     setError("");
     try {
       const response = await fetch("/v1/game", {
-        body: JSON.stringify({ game: "klondike", draw }),
+        body: JSON.stringify({ game: "klondike", color: "red", draw }),
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
