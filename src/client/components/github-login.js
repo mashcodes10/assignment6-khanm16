@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-const GitHubIcon = () => (
+export const GitHubIcon = () => (
   <svg
     aria-hidden="true"
     width="18"
@@ -12,7 +12,8 @@ const GitHubIcon = () => (
   </svg>
 );
 
-export const GitHubLogin = () => {
+// null while checking, then true or false.
+export const useGitHubEnabled = () => {
   const [enabled, setEnabled] = useState(null);
   useEffect(() => {
     let active = true;
@@ -28,6 +29,11 @@ export const GitHubLogin = () => {
       active = false;
     };
   }, []);
+  return enabled;
+};
+
+export const GitHubLogin = () => {
+  const enabled = useGitHubEnabled();
   return (
     <>
       {enabled ? (
