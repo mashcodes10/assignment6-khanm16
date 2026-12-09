@@ -331,7 +331,7 @@ input {
   text-decoration: none;
   min-width: 0;
 }
-.me-row span {
+.me-row > span:not(.avatar) {
   display: flex;
   flex-direction: column;
   line-height: 1.3;
