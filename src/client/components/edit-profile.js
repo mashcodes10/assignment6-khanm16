@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "../router.js";
 import { displayName, initials } from "./shell.js";
 
 const fields = [

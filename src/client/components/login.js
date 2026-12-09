@@ -2,7 +2,7 @@
 "use strict";
 
 import React, { useState, useEffect } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "../router.js";
 import { GitHubLogin } from "./github-login.js";
 import { AuthLayout } from "./auth.js";
 

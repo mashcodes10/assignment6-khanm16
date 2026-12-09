@@ -2,7 +2,7 @@
 "use strict";
 
 import React, { useState, useEffect, useRef } from "react";
-import { NavLink, useParams } from "react-router-dom";
+import { NavLink, useParams } from "../router.js";
 import { autocomplete, nextFoundationMove } from "../../shared/autocomplete.js";
 import { Pile } from "./pile.js";
 

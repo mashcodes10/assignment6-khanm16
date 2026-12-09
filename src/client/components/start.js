@@ -2,7 +2,7 @@
 "use strict";
 
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../router.js";
 
 // Draw-mode picker plus Start; used on the profile page and on /start.
 export const NewGame = ({ compact = false }) => {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { NavLink, useParams } from "react-router-dom";
+import { NavLink, useParams } from "../router.js";
 import { MoveReplay } from "./move-replay.js";
 import { pileLabel } from "./pile.js";
 

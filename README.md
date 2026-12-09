@@ -149,12 +149,13 @@ undone moves. A monotonic revision guards all game writes against stale updates.
 
 ### Client build and presentation
 
-The client uses Preact's compatibility runtime and React Router DOM 7, styled by
-one stylesheet, `src/client/base.css`. Webpack aliases the existing React
+The client uses Preact's compatibility runtime, a small History API router
+(`src/client/router.js`, replacing React Router), and one stylesheet,
+`src/client/base.css`. Webpack aliases the existing React
 component imports to Preact. Babel targets Chrome 110 and later. The production
 build is one self-contained `public/main.js`, served at `/main.js`; no
 application JavaScript is moved into CDN scripts or hidden chunks. The current
-measured size is 134,802 bytes (42,045 bytes gzipped), down from 396,970 bytes
+measured size is 90,619 bytes (26,937 bytes gzipped), down from 396,970 bytes
 before optimization.
 The interface uses the "Sage" design: a sidebar on desktop, a top bar and
 bottom tab bar on phones, cards drawn in CSS (no image requests), a full

@@ -2,7 +2,7 @@
 "use strict";
 
 import React, { useState, useEffect } from "react";
-import { NavLink, useParams } from "react-router-dom";
+import { NavLink, useParams } from "../router.js";
 import { GameList } from "./game-list.js";
 import { NewGame } from "./start.js";
 import { displayName, initials } from "./shell.js";

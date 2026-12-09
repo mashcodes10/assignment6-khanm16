@@ -2,7 +2,7 @@
 "use strict";
 
 import React from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink } from "../router.js";
 import { Brand } from "./shell.js";
 import { Card } from "./pile.js";
 import { GitHubIcon, useGitHubEnabled } from "./github-login.js";

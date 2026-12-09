@@ -2,7 +2,7 @@
 "use strict";
 
 import React from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink } from "../router.js";
 
 const statusOf = (game) =>
   game.active ? "Active" : game.won ? "Won" : "Ended";
