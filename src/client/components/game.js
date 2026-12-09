@@ -2,7 +2,7 @@
 "use strict";
 
 import React, { useState, useEffect, useRef } from "react";
-import { NavLink, useParams } from "react-router";
+import { NavLink, useParams } from "react-router-dom";
 import styled from "styled-components";
 import { autocomplete, nextFoundationMove } from "../../shared/autocomplete.js";
 import { Pile } from "./pile.js";
@@ -14,7 +14,9 @@ const CardRow = styled.div`
   flex-wrap: nowrap;
   justify-content: center;
   align-items: flex-start;
-  margin-bottom: 2em;
+  margin: 0 auto 2em;
+  min-width: 620px;
+  max-width: 1060px;
 `;
 
 const CardRowGap = styled.div`
@@ -22,8 +24,42 @@ const CardRowGap = styled.div`
 `;
 
 const GameBase = styled.div`
-  grid-row: 2;
-  grid-column: sb / main;
+  grid-area: main;
+  margin: 28px auto;
+  padding: 22px;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at top, #286b55, #164a3d 75%);
+  color: #f5f2e5;
+  box-shadow:
+    0 16px 48px #163a3526,
+    inset 0 0 0 1px #ffffff20;
+  overflow-x: auto;
+  a {
+    color: #f5dfae;
+  }
+  > p {
+    font-size: 0.9rem;
+  }
+  [aria-label="Game history controls"] {
+    display: inline-flex;
+    gap: 8px;
+    margin-right: 8px;
+  }
+  button {
+    background: #f7f2e6;
+    color: #164a3d;
+  }
+  section[role="alertdialog"] {
+    background: #fffaf0;
+    color: #263f35;
+    padding: 20px;
+    border-radius: 12px;
+    margin: 16px 0;
+  }
+  h2 {
+    margin-top: 0;
+    font-size: 1.3rem;
+  }
 `;
 
 export const Game = () => {
@@ -440,6 +476,9 @@ export const Game = () => {
             : "View Results to review your game."}
       </p>
       {error && <p role="alert">{error}</p>}
+      <p className="mobile-table-hint">
+        Swipe horizontally on the table to see all piles.
+      </p>
       <CardRow>
         {[1, 2, 3, 4].map((i) => pile(`stack${i}`, 0))}
         <CardRowGap />

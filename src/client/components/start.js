@@ -3,18 +3,11 @@
 
 import React, { useState } from "react";
 import styled from "styled-components";
-import { useNavigate } from "react-router";
+import { useNavigate } from "react-router-dom";
 
 import { ErrorMessage, FormButton } from "./shared.js";
 
-const gameNames = [
-  "klondike",
-  "pyramid",
-  "canfield",
-  "golf",
-  "yukon",
-  "hearts",
-];
+const gameNames = ["klondike"];
 
 const GameTypesBase = styled.div`
   display: flex;
@@ -50,7 +43,11 @@ const GameChoice = ({ game, selected, onChange }) => {
 
 const StartBase = styled.div`
   grid-area: main;
-  margin: 1em;
+  margin: 32px auto;
+  padding: 24px;
+  background: #fffdf8;
+  border: 1px solid #dce1d5;
+  border-radius: 16px;
 `;
 
 const StartForm = styled.form`
@@ -109,7 +106,7 @@ export const Start = () => {
   return (
     <StartBase>
       <ErrorMessage msg={error} />
-      <h4>Create New Game</h4>
+      <h2>Create a new game</h2>
       <StartForm>
         <GameTypes game={state.game} onChange={onChange} />
         <StartOptions>
@@ -123,15 +120,6 @@ export const Start = () => {
             >
               <option>Draw 1</option>
               <option>Draw 3</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="color">Card Color:</label>
-            <select id="color" name="color" onChange={onChange}>
-              <option>Red</option>
-              <option>Green</option>
-              <option>Blue</option>
-              <option>Magical</option>
             </select>
           </div>
         </StartOptions>

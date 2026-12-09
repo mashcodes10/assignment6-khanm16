@@ -46,8 +46,7 @@ certbot.timer renews it and a deployment hook reloads Nginx after renewal.
 
 ## Verification
 
-Production build and all twenty-eight unit tests pass. Webpack reports three bundle-size
-performance warnings; these are build-time warnings, not browser console errors.
+Production build and all twenty-eight unit tests pass. The optimized production build has no warnings.
 Public HTTPS tests passed: health endpoint, registration, login, Secure/HttpOnly/
 SameSite cookies, Draw 3, saved move history, reload persistence, invalid move
 rejection, and server-side logout invalidation. HTTP redirects to HTTPS.
@@ -103,3 +102,35 @@ initial/final boundaries, reload persistence, branching, and opening a completed
 board from Results, with no console errors or warnings. Unit coverage additionally
 checks 70 moves, hidden-card restoration, legacy migration, ownership, incomplete
 history, and stale-write rejection.
+
+## Final rubric audit — December 9, 2026
+
+| Rubric item                    | Status and evidence                                                                                                                                                                                                                                                                                               |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Instructor code review (30)    | Pending instructor assessment. Modular rules, replay, history, OAuth, and endgame code; 28 passing tests.                                                                                                                                                                                                         |
+| Public HTTPS (20)              | Public site and HTTP-to-HTTPS redirect verified. Trusted Let's Encrypt certificate, valid through March 8, 2027; Elastic IP 184.36.214.155. The site was first deployed December 8, so the three-day advance stability requirement was not met. Keeping hosting available throughout the Derby remains necessary. |
+| Profile editing (10)           | Verified persistence, immediate header/public-profile updates, and validation.                                                                                                                                                                                                                                    |
+| Results (10)                   | All moves in the current history, player/card details, elapsed timing, and end times verified.                                                                                                                                                                                                                    |
+| Clickable replay (10)          | Initial deal and each move's read-only board verified for new and older games.                                                                                                                                                                                                                                    |
+| GitHub registration/login (20) | Live registration and repeat login verified; profile imported without asking for native credentials.                                                                                                                                                                                                              |
+| Autocomplete (20)              | Every eligible tableau-to-foundation move separately validated and saved; history/replay verified.                                                                                                                                                                                                                |
+| Endgame recognition (10)       | Win completion and confirmed blocked-game ending verified; includes reachable stock/waste cards in Draw 1/3. Tableau rearrangements may be ignored.                                                                                                                                                               |
+| Unlimited undo/redo (10)       | Initial-deal restoration, reload persistence, redo clearing, restored hidden cards, and reopening/re-winning verified.                                                                                                                                                                                            |
+| Playability penalty            | No known blocking gameplay issue in tested flows; only implemented Klondike is offered.                                                                                                                                                                                                                           |
+| Browser console penalty        | No errors or warnings observed in tested application flows.                                                                                                                                                                                                                                                       |
+| Appearance bonus (10)          | Updated responsive design; award depends on peer voting and cannot be guaranteed.                                                                                                                                                                                                                                 |
+| Smallest bundle bonus (10)     | One `public/main.js`: 142,805 bytes raw, 50,216 gzip; 64.0% smaller than the previous build. Competitors' sizes are unknown, so winning cannot be guaranteed.                                                                                                                                                     |
+
+The optimized preview passed login, profile editing/header refresh, Draw 3,
+undo/redo, Results replay, and logout. Desktop and 390-pixel mobile landing,
+login, and game layouts were inspected; no page overflow or console errors
+were observed. The production build completed without warnings, and the
+production dependency audit reported zero known vulnerabilities. The rubric
+checklist remains on the public landing page.
+
+After deployment, the live `/main.js` matched the tested build byte for byte
+(SHA-256 `6bc97efc70308ee489ebc7cdad5d7b832e04b6ee671345843fd13476f954c96d`).
+Live checks passed for autocomplete, keyboard card selection and foundation
+placement, winning after undo, and Results replay without console warnings or
+errors. GitHub logout and repeat login were reverified in the user's Chrome
+session with the optimized runtime.

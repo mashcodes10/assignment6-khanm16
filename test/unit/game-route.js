@@ -66,6 +66,12 @@ test("move API enforces ownership, validates moves, and atomically saves state a
       },
       body: JSON.stringify(body),
     });
+  const unsupported = await fetch(url.replace(`/${id}`, ""), {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-user": owner },
+    body: JSON.stringify({ game: "pyramid", color: "red" }),
+  });
+  assert.equal(unsupported.status, 400);
   assert.equal((await put(null)).status, 401);
   assert.equal((await put("507f1f77bcf86cd799439012")).status, 403);
   found = null;

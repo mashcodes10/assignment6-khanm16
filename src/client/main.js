@@ -4,7 +4,7 @@
 import React, { useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
 import styled from "styled-components";
-import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router";
+import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router-dom";
 
 import "./base.css";
 import { Header } from "./components/header.js";
@@ -29,20 +29,22 @@ const defaultUser = {
 
 const GridBase = styled.div`
   display: grid;
-  grid-template-columns: 1fr;
-  grid-template-rows: auto auto auto;
-  grid-template-areas:
-    "hd"
-    "main"
-    "ft";
-
-  @media (min-width: 500px) {
-    grid-template-columns: 40px 50px 1fr 50px 40px;
-    grid-template-rows: auto auto auto;
-    grid-template-areas:
-      "hd hd hd hd hd"
-      "sb sb main main main"
-      "ft ft ft ft ft";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "hd" "sb" "main" "ft";
+  align-content: start;
+  min-height: 100vh;
+  > * {
+    min-width: 0;
+  }
+  > :not(header) {
+    width: calc(100% - 40px);
+    max-width: 1180px;
+    justify-self: center;
+  }
+  @media (max-width: 600px) {
+    > :not(header) {
+      width: calc(100% - 24px);
+    }
   }
 `;
 

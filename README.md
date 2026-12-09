@@ -81,16 +81,16 @@ dedicated test database.
 
 ## Project structure
 
-| Path | Contents |
-| --- | --- |
-| `src/client/` | React pages, card interactions, and styles |
-| `src/server/api/` | User, session, and game REST endpoints |
-| `src/server/models/` | MongoDB schemas |
-| `src/server/solitare.js` | Dealing and Klondike move validation |
-| `src/shared/` | Shared input validation |
-| `public/images/` | Card images |
-| `test/` | Unit, API, and integration tests |
-| `deploy/` | Nginx configuration, backup script, and deployment notes |
+| Path                     | Contents                                                 |
+| ------------------------ | -------------------------------------------------------- |
+| `src/client/`            | React pages, card interactions, and styles               |
+| `src/server/api/`        | User, session, and game REST endpoints                   |
+| `src/server/models/`     | MongoDB schemas                                          |
+| `src/server/solitare.js` | Dealing and Klondike move validation                     |
+| `src/shared/`            | Shared input validation                                  |
+| `public/images/`         | Card images                                              |
+| `test/`                  | Unit, API, and integration tests                         |
+| `deploy/`                | Nginx configuration, backup script, and deployment notes |
 
 ## Deployment
 
@@ -141,3 +141,19 @@ New moves clear redo. Undoing a completed game reopens it; redoing a winning
 move records the win again. Results/replay follow the current line of play.
 Legacy history is migrated within the same game document to avoid resurrecting
 undone moves. A monotonic revision guards all game writes against stale updates.
+
+### Client build and presentation
+
+The client uses Preact's compatibility runtime, React Router DOM 7, and
+styled-components. Webpack aliases the existing React component imports to
+Preact. Babel targets Chrome 110 and later. The production build is one
+self-contained `public/main.js`, served at `/main.js`; no application JavaScript
+is moved into CDN scripts or hidden chunks. The current measured size is
+142,805 bytes (50,216 bytes gzipped), down from 396,970 bytes before optimization.
+The interface uses a responsive ivory-and-green card-table design with local CSS
+card artwork, visible keyboard focus, and horizontal table scrolling on small
+screens. Only Klondike is offered by the new-game screen and accepted by its API.
+
+Dependencies are locked in `package-lock.json`; production images use `npm ci`.
+See [deployment verification and rubric audit](deploy/README.md) for checked
+features, hosting timing, and bonus limitations.

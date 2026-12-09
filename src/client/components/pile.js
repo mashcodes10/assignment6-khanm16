@@ -6,6 +6,7 @@ const CardImg = styled.img`
   height: auto;
   width: 100%;
   border-radius: 5px;
+  filter: drop-shadow(0 2px 2px #00000018);
   &[aria-pressed="true"] {
     outline: 4px solid #ffd700;
     filter: brightness(1.12);
@@ -56,8 +57,9 @@ const PileBase = styled.div`
   margin: 5px;
   position: relative;
   display: inline-block;
-  border: dashed 2px #808080;
-  border-radius: 5px;
+  border: 1px dashed #ffffff65;
+  background: #0a302b28;
+  border-radius: 8px;
   width: 12%;
 `;
 

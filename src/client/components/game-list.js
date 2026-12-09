@@ -2,7 +2,7 @@
 "use strict";
 
 import React, { Fragment } from "react";
-import { NavLink } from "react-router";
+import { NavLink } from "react-router-dom";
 import styled from "styled-components";
 
 const Game = ({ game }) => {

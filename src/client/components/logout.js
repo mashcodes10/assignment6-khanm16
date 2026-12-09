@@ -2,7 +2,7 @@
 "use strict";
 
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "react-router-dom";
 
 export const Logout = ({ logOut }) => {
   let navigate = useNavigate();

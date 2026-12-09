@@ -2,7 +2,7 @@
 "use strict";
 
 import React, { Fragment, useState, useEffect } from "react";
-import { NavLink, useParams } from "react-router";
+import { NavLink, useParams } from "react-router-dom";
 import styled from "styled-components";
 import { GravHash } from "./header.js";
 import { GameList } from "./game-list.js";

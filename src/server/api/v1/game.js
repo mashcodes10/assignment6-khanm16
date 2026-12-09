@@ -20,7 +20,7 @@ import mongoose from "mongoose";
 
 // Schema for new game validation
 const newGameSchema = Joi.object({
-  game: Joi.string().lowercase().required(),
+  game: Joi.string().lowercase().valid("klondike").required(),
   color: Joi.string().lowercase().required(),
   draw: Joi.any(),
 });
@@ -364,12 +364,10 @@ export default (app) => {
         try {
           change = await historyChange(game, moves, direction);
         } catch {
-          return res
-            .status(409)
-            .send({
-              error:
-                "Saved history is incomplete. Unable to change this game safely.",
-            });
+          return res.status(409).send({
+            error:
+              "Saved history is incomplete. Unable to change this game safely.",
+          });
         }
         const updated = await Game.findOneAndUpdate(
           gameVersion(game),

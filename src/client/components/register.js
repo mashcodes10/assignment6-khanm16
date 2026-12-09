@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect } from "react";
 import { GitHubLogin } from "./github-login.js";
-import { useNavigate } from "react-router";
+import { useNavigate } from "react-router-dom";
 import {
   ErrorMessage,
   FormBase,

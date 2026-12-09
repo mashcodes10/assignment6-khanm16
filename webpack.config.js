@@ -13,7 +13,16 @@ export default {
   devtool: process.env.NODE_ENV === "production" ? false : "eval-source-map",
   output: {
     filename: "[name].js",
-    path: path.resolve(__dirname, "public/js"),
+    path: path.resolve(__dirname, "public"),
+  },
+  resolve: {
+    alias: {
+      react$: "preact/compat",
+      "react-dom/client$": "preact/compat/client",
+      "react-dom$": "preact/compat",
+      "react/jsx-runtime$": "preact/jsx-runtime",
+      "react/jsx-dev-runtime$": "preact/jsx-dev-runtime",
+    },
   },
   module: {
     rules: [
@@ -25,7 +34,7 @@ export default {
       {
         test: /\.css$/i,
         include: path.resolve(__dirname, "src"),
-        use: ["style-loader", "css-loader", "postcss-loader"],
+        use: ["style-loader", "css-loader"],
       },
     ],
   },

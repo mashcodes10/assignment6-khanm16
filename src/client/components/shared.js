@@ -55,9 +55,15 @@ export const ModalNotify = ({ msg = "", onAccept, ...props }) => {
 
 export const FormBase = styled.form`
   display: grid;
-  grid-template-columns: 30% 70%;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  column-gap: 12px;
   grid-auto-rows: minmax(10px, auto);
-  padding: 0.1em;
+  padding: 24px;
+  max-width: 620px;
+  margin: 20px auto 40px;
+  border: 1px solid #e1e2d7;
+  border-radius: 16px;
+  background: #fffdf8;
   @media (min-width: 500px) {
     padding: 1em;
   }
@@ -71,19 +77,20 @@ export const FormLabel = styled.label`
 
 export const FormInput = styled.input`
   margin: 0.5em 0;
-  width: 75%;
+  width: 100%;
   padding-left: 5px;
 `;
 
 export const FormButton = styled.button`
   max-width: 200px;
-  min-width: 150px;
-  max-height: 2em;
-  background: #6495ed;
+  min-width: 100px;
+  min-height: 42px;
+  background: #164a3d;
+  color: white;
   border: none;
   border-radius: 5px;
-  line-height: 2em;
-  font-size: 0.8em;
+  line-height: 1.5;
+  font-size: 0.9em;
 `;
 
 export const FormSelect = styled.select`
@@ -118,6 +125,7 @@ export const InfoLabels = styled(InfoData)`
 `;
 
 export const ShortP = styled.p`
+  min-height: 1.55em;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
