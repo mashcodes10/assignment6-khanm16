@@ -1,7 +1,7 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "preact/hooks";
 import { NavLink, useParams } from "../router.js";
 import { autocomplete, nextFoundationMove } from "../../shared/autocomplete.js";
 import { placementError } from "../../shared/rules.js";

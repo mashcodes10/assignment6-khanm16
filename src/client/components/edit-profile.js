@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "preact/hooks";
 import { NavLink, useNavigate } from "../router.js";
 import { displayName, initials } from "./shell.js";
 
@@ -20,7 +20,7 @@ const Input = ({ name, label, autocomplete, values, setValues, disabled }) => (
       pattern="[^<>]*"
       title="Use plain text without angle brackets."
       disabled={disabled}
-      onChange={(event) => setValues({ ...values, [name]: event.target.value })}
+      onInput={(event) => setValues({ ...values, [name]: event.target.value })}
     />
   </div>
 );

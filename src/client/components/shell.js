@@ -1,4 +1,3 @@
-import React from "react";
 import { NavLink } from "../router.js";
 
 const Icon = ({ d }) => (
@@ -9,9 +8,9 @@ const Icon = ({ d }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
   >
     <path d={d} />
   </svg>

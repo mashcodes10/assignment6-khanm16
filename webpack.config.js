@@ -3,6 +3,8 @@
 
 import path from "node:path";
 import url from "url";
+import MiniCssExtractPlugin from "mini-css-extract-plugin";
+import CssMinimizerPlugin from "css-minimizer-webpack-plugin";
 
 const __dirname = url.fileURLToPath(new URL(".", import.meta.url));
 
@@ -15,15 +17,6 @@ export default {
     filename: "[name].js",
     path: path.resolve(__dirname, "public"),
   },
-  resolve: {
-    alias: {
-      react$: "preact/compat",
-      "react-dom/client$": "preact/compat/client",
-      "react-dom$": "preact/compat",
-      "react/jsx-runtime$": "preact/jsx-runtime",
-      "react/jsx-dev-runtime$": "preact/jsx-dev-runtime",
-    },
-  },
   module: {
     rules: [
       {
@@ -34,8 +27,11 @@ export default {
       {
         test: /\.css$/i,
         include: path.resolve(__dirname, "src"),
-        use: ["style-loader", "css-loader"],
+        // Styles ship as their own file (public/main.css), not inside main.js.
+        use: [MiniCssExtractPlugin.loader, "css-loader"],
       },
     ],
   },
+  plugins: [new MiniCssExtractPlugin({ filename: "[name].css" })],
+  optimization: { minimizer: ["...", new CssMinimizerPlugin()] },
 };

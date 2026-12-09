@@ -1,7 +1,7 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "preact/hooks";
 import { NavLink, useNavigate } from "../router.js";
 import { GitHubLogin } from "./github-login.js";
 import { AuthLayout } from "./auth.js";
@@ -83,7 +83,7 @@ export const Login = ({
             name="username"
             autoComplete="username"
             value={username}
-            onChange={(ev) => setUser(ev.target.value.toLowerCase())}
+            onInput={(ev) => setUser(ev.target.value.toLowerCase())}
           />
         </div>
         <div className="field">
@@ -94,7 +94,7 @@ export const Login = ({
             type="password"
             autoComplete="current-password"
             value={password}
-            onChange={(ev) => setPass(ev.target.value)}
+            onInput={(ev) => setPass(ev.target.value)}
           />
         </div>
         <button

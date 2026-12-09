@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "preact/hooks";
 import { NavLink, useParams } from "../router.js";
 import { MoveReplay } from "./move-replay.js";
 import { pileLabel } from "./pile.js";

@@ -1,8 +1,8 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { useCallback, useState } from "react";
-import { createRoot } from "react-dom/client";
+import { useCallback, useState } from "preact/hooks";
+import { render } from "preact";
 import { BrowserRouter, Navigate, Route, Routes } from "./router.js";
 
 import "./base.css";
@@ -135,5 +135,4 @@ const MyApp = () => {
   );
 };
 
-const root = createRoot(document.getElementById("mainDiv"));
-root.render(<MyApp />);
+render(<MyApp />, document.getElementById("mainDiv"));

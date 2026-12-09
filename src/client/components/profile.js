@@ -1,7 +1,7 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "preact/hooks";
 import { NavLink, useParams } from "../router.js";
 import { GameList } from "./game-list.js";
 import { NewGame } from "./start.js";

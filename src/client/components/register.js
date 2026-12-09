@@ -1,7 +1,7 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { useState } from "react";
+import { useState } from "preact/hooks";
 import { NavLink } from "../router.js";
 import { GitHubLogin } from "./github-login.js";
 import { AuthLayout } from "./auth.js";
@@ -23,7 +23,7 @@ const Field = ({
       name={id}
       type={type}
       value={value}
-      onChange={onChange}
+      onInput={onChange}
       aria-describedby={hint ? `${id}-hint` : undefined}
       {...rest}
     />

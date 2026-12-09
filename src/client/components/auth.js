@@ -1,4 +1,3 @@
-import React from "react";
 import { Brand } from "./shell.js";
 import { Card } from "./pile.js";
 

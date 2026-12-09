@@ -1,5 +1,3 @@
-import React from "react";
-
 const SUITS = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
 const RANKS = { ace: "A", jack: "J", queen: "Q", king: "K" };
 

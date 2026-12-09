@@ -1,7 +1,6 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React from "react";
 import { NavLink } from "../router.js";
 import { Brand } from "./shell.js";
 import { Card } from "./pile.js";

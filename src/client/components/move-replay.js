@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "preact/hooks";
 import { Card, pileLabel } from "./pile.js";
 
 // Read-only snapshot: tableau piles fan out, other piles show their top card.

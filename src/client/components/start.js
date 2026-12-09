@@ -1,7 +1,7 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { useState } from "react";
+import { useState } from "preact/hooks";
 import { useNavigate } from "../router.js";
 
 // Draw-mode picker plus Start; used on the profile page and on /start.

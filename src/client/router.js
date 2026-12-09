@@ -4,14 +4,8 @@
 // A small History API router covering what this app needs: exact path
 // patterns with :params, links that know when they are active, and
 // programmatic navigation. It mirrors the react-router-dom names it replaces.
-import React, {
-  Children,
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { toChildArray, createContext } from "preact";
+import { useContext, useEffect, useMemo, useState } from "preact/hooks";
 import { matchPath } from "./match-path.js";
 
 const RouterContext = createContext({
@@ -50,7 +44,7 @@ export const Route = () => null;
 
 export const Routes = ({ children }) => {
   const router = useContext(RouterContext);
-  for (const route of Children.toArray(children)) {
+  for (const route of toChildArray(children)) {
     const { index, path, element } = route.props;
     const params = index
       ? router.path === "/"

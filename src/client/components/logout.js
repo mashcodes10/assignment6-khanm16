@@ -1,7 +1,7 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "preact/hooks";
 import { useNavigate } from "../router.js";
 
 export const Logout = ({ logOut }) => {
